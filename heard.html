@@ -13,24 +13,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --cream: #FFF9EF;
-      --ink: #1F2937;
-      --meadow: #16A34A;
-      --meadow-dark: #15803D;
+      --bg: #0B1120;
+      --surface: #162033;
+      --surface-alt: #1E293B;
+      --border: #334155;
+      --shadow: #020617;
+      --ink: #F1F5F9;
+      --meadow: #10B981;
       --pink-cow: #EC4899;
-      --pink-soft: #FDF2F8;
       --sun: #F59E0B;
-      --sky: #0EA5E9;
+      --sky: #38BDF8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--cream);
+      background-color: var(--bg);
       background-image:
-        radial-gradient(rgba(22, 163, 74, 0.08) 1.5px, transparent 1.5px),
-        radial-gradient(rgba(236, 72, 153, 0.06) 1.5px, transparent 1.5px);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
+        radial-gradient(rgba(16, 185, 129, 0.08) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(236, 72, 153, 0.07) 1.5px, transparent 1.5px);
+      background-size: 34px 34px;
+      background-position: 0 0, 17px 17px;
       color: var(--ink);
       min-height: 100vh;
       min-height: 100dvh;
@@ -40,29 +42,32 @@
       font-family: 'Fredoka', 'Inter', sans-serif;
     }
     .card-pop {
-      background: #FFFFFF;
-      border: 3px solid #1F2937;
-      box-shadow: 0 6px 0 #1F2937;
+      background: var(--surface);
+      border: 2.5px solid var(--border);
+      box-shadow: 0 6px 0 var(--shadow);
       border-radius: 1.5rem;
     }
     .card-pop-sm {
-      background: #FFFFFF;
-      border: 2.5px solid #1F2937;
-      box-shadow: 0 4px 0 #1F2937;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 0 var(--shadow);
       border-radius: 1.1rem;
     }
     .btn-pop {
-      border: 2.5px solid #1F2937;
-      box-shadow: 0 4px 0 #1F2937;
+      border: 2px solid var(--shadow);
+      box-shadow: 0 4px 0 var(--shadow);
       transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
     }
     .btn-pop:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 5px 0 #1F2937;
+      box-shadow: 0 5px 0 var(--shadow);
     }
     .btn-pop:active:not(:disabled) {
       transform: translateY(3px);
-      box-shadow: 0 1px 0 #1F2937;
+      box-shadow: 0 1px 0 var(--shadow);
+    }
+    input, select {
+      color-scheme: dark;
     }
     .btn-pop:disabled {
       opacity: 0.5;
@@ -80,8 +85,8 @@
     }
     .animate-floaty { animation: floaty 3s ease-in-out infinite; }
     @keyframes pulsePink {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.45), 0 4px 0 #1F2937; }
-      50% { box-shadow: 0 0 0 10px rgba(236, 72, 153, 0), 0 4px 0 #1F2937; }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.55), 0 4px 0 #020617; }
+      50% { box-shadow: 0 0 0 12px rgba(236, 72, 153, 0), 0 4px 0 #020617; }
     }
     .pink-cow-glow { animation: pulsePink 2s infinite; }
     .qr-wrap img, .qr-wrap canvas {
@@ -100,17 +105,17 @@
 
   <!-- Top Bar -->
   <header class="w-full px-4 py-3 flex items-center justify-between max-w-6xl mx-auto z-20">
-    <button id="btn-home-logo" class="flex items-center gap-2 font-display font-bold text-xl sm:text-2xl tracking-tight text-slate-900 hover:opacity-80 transition">
+    <button id="btn-home-logo" class="flex items-center gap-2 font-display font-bold text-xl sm:text-2xl tracking-tight text-slate-100 hover:opacity-80 transition">
       <span class="text-2xl sm:text-3xl leading-none">🐄</span>
-      <span>Herd <span class="text-pink-500">Mind</span></span>
+      <span>Herd <span class="text-pink-400">Mind</span></span>
     </button>
     <div class="flex items-center gap-2">
-      <div id="top-room-pill" class="hidden items-center gap-1.5 bg-white border-2 border-slate-900 rounded-full px-3 py-1 text-xs sm:text-sm font-bold shadow-[0_2px_0_#1F2937]">
+      <div id="top-room-pill" class="hidden items-center gap-1.5 bg-slate-800 border-2 border-slate-600 rounded-full px-3 py-1 text-xs sm:text-sm font-bold shadow-[0_2px_0_#020617]">
         <span class="w-2 h-2 rounded-full bg-emerald-500" id="conn-dot"></span>
-        <span class="text-slate-500 font-medium">ROOM</span>
-        <span id="top-room-code" class="tracking-widest text-slate-900 font-extrabold">----</span>
+        <span class="text-slate-400 font-medium">ROOM</span>
+        <span id="top-room-code" class="tracking-widest text-slate-100 font-extrabold">----</span>
       </div>
-      <button id="btn-mute" title="Toggle Sound" class="w-9 h-9 rounded-full bg-white border-2 border-slate-900 shadow-[0_2px_0_#1F2937] flex items-center justify-center text-base hover:bg-slate-50 active:translate-y-0.5 transition">
+      <button id="btn-mute" title="Toggle Sound" class="w-9 h-9 rounded-full bg-slate-800 border-2 border-slate-600 shadow-[0_2px_0_#020617] flex items-center justify-center text-base hover:bg-slate-700 active:translate-y-0.5 transition">
         🔊
       </button>
     </div>
@@ -125,39 +130,39 @@
     <!-- ==================== VIEW: LANDING ==================== -->
     <section id="view-landing" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-8">
       <div class="text-center max-w-2xl mx-auto mb-8">
-        <div class="inline-flex items-center gap-2 bg-pink-100 border-2 border-slate-900 rounded-full px-4 py-1 text-xs sm:text-sm font-bold text-pink-700 mb-4 shadow-[0_2px_0_#1F2937]">
+        <div class="inline-flex items-center gap-2 bg-pink-950/80 border-2 border-pink-500/60 rounded-full px-4 py-1 text-xs sm:text-sm font-bold text-pink-300 mb-4 shadow-[0_2px_0_#020617]">
           <span>Think like the herd</span> • <span>Don't get the Pink Cow!</span>
         </div>
-        <h1 class="font-display text-5xl sm:text-7xl font-bold tracking-tight text-slate-900 leading-[1.02] mb-4">
-          Herd <span class="text-pink-500 inline-block animate-floaty">Mind</span>
+        <h1 class="font-display text-5xl sm:text-7xl font-bold tracking-tight text-slate-100 leading-[1.02] mb-4">
+          Herd <span class="text-pink-400 inline-block animate-floaty">Mind</span>
         </h1>
-        <p class="text-slate-600 text-base sm:text-lg font-medium max-w-xl mx-auto">
+        <p class="text-slate-300 text-base sm:text-lg font-medium max-w-xl mx-auto">
           Host on this screen, join from every phone with a quick scan or room code, and try to match the majority answer!
         </p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-2xl mb-8">
-        <button id="btn-start-host" class="card-pop p-6 sm:p-8 text-left bg-emerald-50 hover:bg-emerald-100 transition btn-pop group">
+        <button id="btn-start-host" class="card-pop p-6 sm:p-8 text-left bg-emerald-950/60 hover:bg-emerald-900/60 border-emerald-500/50 transition btn-pop group">
           <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform origin-left">🖥️</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Host on Computer</h2>
-          <p class="text-slate-600 text-sm sm:text-base">Open the big screen lobby, show the QR code, and reveal results for everyone.</p>
-          <span class="inline-flex items-center gap-1 mt-4 font-bold text-emerald-700 text-sm">Create Room →</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-100 mb-1">Host on Computer</h2>
+          <p class="text-slate-300 text-sm sm:text-base">Open the big screen lobby, show the QR code, and reveal results for everyone.</p>
+          <span class="inline-flex items-center gap-1 mt-4 font-bold text-emerald-400 text-sm">Create Room →</span>
         </button>
 
-        <button id="btn-start-join" class="card-pop p-6 sm:p-8 text-left bg-pink-50 hover:bg-pink-100 transition btn-pop group">
+        <button id="btn-start-join" class="card-pop p-6 sm:p-8 text-left bg-pink-950/60 hover:bg-pink-900/60 border-pink-500/50 transition btn-pop group">
           <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform origin-left">📱</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Join on Phone</h2>
-          <p class="text-slate-600 text-sm sm:text-base">Enter the 4-letter room code from the main screen and submit your answers.</p>
-          <span class="inline-flex items-center gap-1 mt-4 font-bold text-pink-700 text-sm">Enter Code →</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-100 mb-1">Join on Phone</h2>
+          <p class="text-slate-300 text-sm sm:text-base">Enter the 4-letter room code from the main screen and submit your answers.</p>
+          <span class="inline-flex items-center gap-1 mt-4 font-bold text-pink-300 text-sm">Enter Code →</span>
         </button>
       </div>
 
-      <div class="w-full max-w-2xl bg-white/80 border-2 border-slate-900/15 rounded-2xl p-4 sm:p-5 text-sm text-slate-600">
-        <div class="font-bold text-slate-800 mb-2 flex items-center gap-2"><span>📖</span> How to Play</div>
+      <div class="w-full max-w-2xl bg-slate-800/70 border-2 border-slate-700 rounded-2xl p-4 sm:p-5 text-sm text-slate-300">
+        <div class="font-bold text-slate-100 mb-2 flex items-center gap-2"><span>📖</span> How to Play</div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div><span class="font-bold text-emerald-700">1. Match the majority:</span> Answer the prompt. If your answer is in the biggest group (2+ players), earn <strong>+1 point</strong>.</div>
-          <div><span class="font-bold text-pink-600">2. Avoid the Pink Cow:</span> If you're the <em>only</em> odd-one-out, you get the Pink Cow and can't win until someone else takes it!</div>
-          <div><span class="font-bold text-amber-600">3. First to target wins:</span> Reach the winning score (default 8) while Pink-Cow-free to take the crown!</div>
+          <div><span class="font-bold text-emerald-400">1. Match the majority:</span> Answer the prompt. If your answer is in the biggest group (2+ players), earn <strong>+1 point</strong>.</div>
+          <div><span class="font-bold text-pink-400">2. Avoid the Pink Cow:</span> If you're the <em>only</em> odd-one-out, you get the Pink Cow and can't win until someone else takes it!</div>
+          <div><span class="font-bold text-amber-400">3. First to target wins:</span> Reach the winning score (default 8) while Pink-Cow-free to take the crown!</div>
         </div>
       </div>
     </section>
@@ -166,28 +171,28 @@
     <section id="view-host-lobby" class="hidden flex-1 flex flex-col gap-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <!-- Join Info Card -->
-        <div class="lg:col-span-5 card-pop p-5 sm:p-6 flex flex-col items-center text-center bg-white">
+        <div class="lg:col-span-5 card-pop p-5 sm:p-6 flex flex-col items-center text-center">
           <div class="text-xs font-extrabold tracking-widest uppercase text-slate-400 mb-1">Join on your phone</div>
-          <div id="host-room-code" class="font-display text-5xl sm:text-6xl font-bold tracking-[0.18em] text-slate-900 bg-amber-100 border-3 border-slate-900 rounded-2xl px-6 py-2 mb-3 select-all">
+          <div id="host-room-code" class="font-display text-5xl sm:text-6xl font-bold tracking-[0.18em] text-amber-300 bg-slate-900 border-2 border-amber-500/70 rounded-2xl px-6 py-2 mb-3 select-all">
             ----
           </div>
-          <div class="bg-white border-2 border-slate-200 rounded-2xl p-3 mb-3 qr-wrap min-h-[168px] flex items-center justify-center">
+          <div class="bg-white border-2 border-slate-600 rounded-2xl p-3 mb-3 qr-wrap min-h-[168px] flex items-center justify-center">
             <div id="host-qr"></div>
           </div>
-          <p class="text-xs text-slate-500 max-w-xs mb-3 break-all" id="host-join-url">Generating room link...</p>
+          <p class="text-xs text-slate-400 max-w-xs mb-3 break-all" id="host-join-url">Generating room link...</p>
           <div class="flex flex-wrap justify-center gap-2 w-full">
-            <button id="btn-copy-link" class="btn-pop bg-sky-100 hover:bg-sky-200 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl">
+            <button id="btn-copy-link" class="btn-pop bg-sky-900/80 hover:bg-sky-800 text-sky-100 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl">
               📋 Copy Join Link
             </button>
-            <button id="btn-add-bot" class="btn-pop bg-amber-100 hover:bg-amber-200 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl" title="Add a simulated player so you can test alone">
+            <button id="btn-add-bot" class="btn-pop bg-amber-900/80 hover:bg-amber-800 text-amber-100 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl" title="Add a simulated player so you can test alone">
               🤖 Add Demo Bot
             </button>
           </div>
           <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <div id="host-conn-status" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+            <div id="host-conn-status" class="text-xs font-semibold text-emerald-400 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
               Connecting to room network...
             </div>
-            <button id="btn-host-reconnect" type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900 underline">
+            <button id="btn-host-reconnect" type="button" class="text-xs font-bold text-slate-400 hover:text-slate-100 underline">
               Reconnect
             </button>
           </div>
@@ -195,19 +200,19 @@
 
         <!-- Players & Settings Card -->
         <div class="lg:col-span-7 flex flex-col gap-5">
-          <div class="card-pop p-5 sm:p-6 bg-white flex-1 flex flex-col">
+          <div class="card-pop p-5 sm:p-6 flex-1 flex flex-col">
             <div class="flex items-center justify-between mb-4">
-              <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-100 flex items-center gap-2">
                 <span>The Herd</span>
-                <span id="lobby-player-count" class="text-sm font-sans font-extrabold bg-slate-900 text-white px-2.5 py-0.5 rounded-full">0</span>
+                <span id="lobby-player-count" class="text-sm font-sans font-extrabold bg-slate-700 text-slate-100 px-2.5 py-0.5 rounded-full">0</span>
               </h2>
-              <button id="btn-open-questions" class="btn-pop bg-purple-100 hover:bg-purple-200 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+              <button id="btn-open-questions" class="btn-pop bg-purple-900/80 hover:bg-purple-800 text-purple-100 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
                 ✏️ Custom Questions (<span id="custom-q-count">0</span>)
               </button>
             </div>
 
             <div id="lobby-players-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 content-start min-h-[140px]">
-              <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+              <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-700 rounded-2xl">
                 <span class="text-3xl mb-1">👀</span>
                 <span class="font-medium text-sm">Waiting for players to scan or enter the code...</span>
                 <span class="text-xs mt-1">Need to test solo? Click <strong>Add Demo Bot</strong>!</span>
@@ -215,19 +220,19 @@
             </div>
 
             <!-- Settings Row -->
-            <div class="mt-5 pt-4 border-t-2 border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="flex items-center justify-between bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2">
-                <label for="setting-target-score" class="text-xs sm:text-sm font-bold text-slate-700">🏆 Points to Win</label>
-                <select id="setting-target-score" class="font-bold text-sm bg-white border-2 border-slate-900 rounded-lg px-2 py-1">
+            <div class="mt-5 pt-4 border-t-2 border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-center justify-between bg-slate-900/70 border-2 border-slate-700 rounded-xl px-3 py-2">
+                <label for="setting-target-score" class="text-xs sm:text-sm font-bold text-slate-200">🏆 Points to Win</label>
+                <select id="setting-target-score" class="font-bold text-sm bg-slate-800 text-slate-100 border-2 border-slate-600 rounded-lg px-2 py-1">
                   <option value="5">5 pts</option>
                   <option value="8" selected>8 pts</option>
                   <option value="10">10 pts</option>
                   <option value="12">12 pts</option>
                 </select>
               </div>
-              <div class="flex items-center justify-between bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2">
-                <label for="setting-timer" class="text-xs sm:text-sm font-bold text-slate-700">⏱️ Round Timer</label>
-                <select id="setting-timer" class="font-bold text-sm bg-white border-2 border-slate-900 rounded-lg px-2 py-1">
+              <div class="flex items-center justify-between bg-slate-900/70 border-2 border-slate-700 rounded-xl px-3 py-2">
+                <label for="setting-timer" class="text-xs sm:text-sm font-bold text-slate-200">⏱️ Round Timer</label>
+                <select id="setting-timer" class="font-bold text-sm bg-slate-800 text-slate-100 border-2 border-slate-600 rounded-lg px-2 py-1">
                   <option value="0">Off</option>
                   <option value="30">30 sec</option>
                   <option value="45" selected>45 sec</option>
@@ -251,36 +256,36 @@
     <section id="view-host-question" class="hidden flex-1 flex flex-col gap-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
-          <span class="bg-slate-900 text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">
+          <span class="bg-slate-800 text-slate-100 border border-slate-600 font-display font-bold text-sm px-3.5 py-1 rounded-full">
             Round <span id="host-round-num">1</span>
           </span>
-          <span class="bg-white border-2 border-slate-900 font-bold text-xs px-3 py-1 rounded-full">
+          <span class="bg-slate-800 text-slate-200 border-2 border-slate-600 font-bold text-xs px-3 py-1 rounded-full">
             Target: <span id="host-target-display">8</span> pts
           </span>
-          <span id="host-pink-cow-banner" class="hidden bg-pink-100 border-2 border-pink-500 text-pink-700 font-bold text-xs px-3 py-1 rounded-full">
+          <span id="host-pink-cow-banner" class="hidden bg-pink-100 border-2 border-pink-500 text-pink-300 font-bold text-xs px-3 py-1 rounded-full">
             🐄 Pink Cow: <span id="host-pink-cow-name"></span>
           </span>
         </div>
         <div class="flex items-center gap-2">
-          <div id="host-timer-box" class="hidden items-center gap-1.5 bg-amber-100 border-2 border-slate-900 rounded-full px-3.5 py-1 font-display font-bold text-lg">
+          <div id="host-timer-box" class="hidden items-center gap-1.5 bg-amber-950/80 border-2 border-amber-500/70 text-amber-300 rounded-full px-3.5 py-1 font-display font-bold text-lg">
             <span>⏱️</span> <span id="host-timer-val">45</span>s
           </div>
-          <button id="btn-skip-question" class="btn-pop bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+          <button id="btn-skip-question" class="btn-pop bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
             🔄 Swap Question
           </button>
         </div>
       </div>
 
       <!-- Prompt Card -->
-      <div class="card-pop p-7 sm:p-12 bg-white text-center relative overflow-hidden">
-        <div class="absolute top-0 left-0 right-0 h-2 bg-slate-100" id="host-timer-bar-wrap">
+      <div class="card-pop p-7 sm:p-12 text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-2 bg-slate-800" id="host-timer-bar-wrap">
           <div id="host-timer-bar" class="h-full bg-emerald-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
         </div>
-        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-pink-500 mb-3">What will the herd say?</div>
-        <h2 id="host-question-text" class="font-display text-3xl sm:text-5xl font-bold text-slate-900 leading-tight max-w-4xl mx-auto">
+        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-pink-400 mb-3">What will the herd say?</div>
+        <h2 id="host-question-text" class="font-display text-3xl sm:text-5xl font-bold text-slate-100 leading-tight max-w-4xl mx-auto">
           Loading question...
         </h2>
-        <div class="mt-6 inline-flex items-center gap-2 bg-slate-100 border-2 border-slate-200 rounded-full px-4 py-1.5 text-sm font-bold text-slate-700">
+        <div class="mt-6 inline-flex items-center gap-2 bg-slate-100 border-2 border-slate-200 rounded-full px-4 py-1.5 text-sm font-bold text-slate-200">
           <span id="host-answered-count">0</span> / <span id="host-total-players">0</span> locked in
         </div>
       </div>
@@ -299,33 +304,33 @@
     <!-- ==================== VIEW: HOST REVEAL ==================== -->
     <section id="view-host-reveal" class="hidden flex-1 flex flex-col gap-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="bg-slate-900 text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">
+        <span class="bg-slate-800 text-slate-100 border border-slate-600 font-display font-bold text-sm px-3.5 py-1 rounded-full">
           Round <span id="reveal-round-num">1</span> Results
         </span>
-        <span class="text-xs sm:text-sm font-semibold text-slate-600 bg-white/80 border border-slate-300 rounded-full px-3 py-1">
+        <span class="text-xs sm:text-sm font-semibold text-slate-300 bg-slate-800/80 border border-slate-600 rounded-full px-3 py-1">
           💡 Tip: Click two answer cards to merge similar spellings before awarding points!
         </span>
       </div>
 
-      <div class="card-pop p-5 sm:p-6 bg-white text-center">
+      <div class="card-pop p-5 sm:p-6 text-center">
         <div class="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-400 mb-1">Question</div>
-        <h2 id="reveal-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-900"></h2>
+        <h2 id="reveal-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-100"></h2>
         <div id="reveal-outcome-banner" class="mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900"></div>
       </div>
 
       <!-- Merge Helper Banner -->
-      <div id="merge-banner" class="hidden bg-sky-100 border-2 border-slate-900 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
-        <div class="text-sm font-bold text-sky-900">
+      <div id="merge-banner" class="hidden bg-sky-950/90 border-2 border-sky-500/70 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="text-sm font-bold text-sky-200">
           Merging <span id="merge-source-label" class="underline"></span> — click another group to combine them!
         </div>
-        <button id="btn-cancel-merge" class="btn-pop bg-white text-xs font-bold px-3 py-1 rounded-lg">Cancel</button>
+        <button id="btn-cancel-merge" class="btn-pop bg-slate-800 text-slate-100 text-xs font-bold px-3 py-1 rounded-lg">Cancel</button>
       </div>
 
       <!-- Answer Groups -->
       <div id="reveal-groups-container" class="flex flex-col gap-3"></div>
 
       <!-- Mini Live Scoreboard -->
-      <div class="card-pop-sm p-4 bg-white/90">
+      <div class="card-pop-sm p-4 bg-slate-900/70">
         <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Current Standings</div>
         <div id="reveal-scoreboard" class="flex flex-wrap gap-2"></div>
       </div>
@@ -334,7 +339,7 @@
         <button id="btn-apply-and-next" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl sm:text-2xl px-8 py-3.5 rounded-2xl">
           Award Points & Next Round →
         </button>
-        <button id="btn-end-game-early" class="btn-pop bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm px-4 py-3 rounded-2xl">
+        <button id="btn-end-game-early" class="btn-pop bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm px-4 py-3 rounded-2xl">
           End Game
         </button>
       </div>
@@ -342,11 +347,11 @@
 
     <!-- ==================== VIEW: HOST WINNER ==================== -->
     <section id="view-host-winner" class="hidden flex-1 flex flex-col items-center justify-center gap-6 py-4">
-      <div class="card-pop p-7 sm:p-10 bg-gradient-to-b from-amber-50 to-white text-center max-w-2xl w-full">
+      <div class="card-pop p-7 sm:p-10 bg-gradient-to-b from-amber-950/60 via-slate-900 to-slate-900 text-center max-w-2xl w-full">
         <div class="text-6xl sm:text-7xl mb-2 animate-bounce-in">👑</div>
-        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-600 mb-1">Supreme Herd Thinker</div>
-        <h2 id="winner-name" class="font-display text-4xl sm:text-6xl font-bold text-slate-900 mb-2">Winner!</h2>
-        <p id="winner-subtitle" class="text-slate-600 font-medium text-base sm:text-lg mb-6"></p>
+        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-400 mb-1">Supreme Herd Thinker</div>
+        <h2 id="winner-name" class="font-display text-4xl sm:text-6xl font-bold text-slate-100 mb-2">Winner!</h2>
+        <p id="winner-subtitle" class="text-slate-300 font-medium text-base sm:text-lg mb-6"></p>
 
         <div id="final-leaderboard" class="flex flex-col gap-2 text-left max-w-md mx-auto mb-7"></div>
 
@@ -354,7 +359,7 @@
           <button id="btn-play-again" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl px-7 py-3 rounded-2xl">
             Play Again 🔄
           </button>
-          <button id="btn-back-lobby" class="btn-pop bg-white hover:bg-slate-100 text-slate-900 font-display font-bold text-xl px-7 py-3 rounded-2xl">
+          <button id="btn-back-lobby" class="btn-pop bg-slate-800 hover:bg-slate-700 text-slate-100 font-display font-bold text-xl px-7 py-3 rounded-2xl">
             Back to Lobby
           </button>
         </div>
@@ -363,32 +368,32 @@
 
     <!-- ==================== VIEW: PLAYER JOIN ==================== -->
     <section id="view-player-join" class="hidden flex-1 flex flex-col items-center justify-center py-4">
-      <div class="card-pop p-6 sm:p-8 bg-white w-full max-w-md">
-        <h2 class="font-display text-3xl font-bold text-slate-900 text-center mb-1">Join the Herd</h2>
-        <p class="text-slate-500 text-sm text-center mb-5">Enter the 4-letter code shown on the computer screen.</p>
+      <div class="card-pop p-6 sm:p-8 w-full max-w-md">
+        <h2 class="font-display text-3xl font-bold text-slate-100 text-center mb-1">Join the Herd</h2>
+        <p class="text-slate-400 text-sm text-center mb-5">Enter the 4-letter code shown on the computer screen.</p>
 
         <form id="form-join" class="flex flex-col gap-4">
           <div>
-            <label for="input-room-code" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Room Code</label>
+            <label for="input-room-code" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">Room Code</label>
             <input id="input-room-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"
-              class="w-full text-center font-display font-bold text-3xl tracking-[0.25em] uppercase bg-amber-50 border-3 border-slate-900 rounded-2xl py-3 focus:outline-none focus:ring-4 focus:ring-pink-200" />
+              class="w-full text-center font-display font-bold text-3xl tracking-[0.25em] uppercase bg-slate-900 text-amber-300 border-2 border-amber-500/70 rounded-2xl py-3 placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-pink-200" />
           </div>
           <div>
-            <label for="input-player-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Your Name</label>
+            <label for="input-player-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
             <input id="input-player-name" type="text" maxlength="16" autocomplete="nickname" placeholder="e.g. Alex"
-              class="w-full font-bold text-lg bg-slate-50 border-3 border-slate-900 rounded-2xl px-4 py-3 focus:outline-none focus:ring-4 focus:ring-pink-200" />
+              class="w-full font-bold text-lg bg-slate-900 text-slate-100 border-2 border-slate-600 rounded-2xl px-4 py-3 placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-pink-200" />
           </div>
           <div>
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Pick your avatar</div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Pick your avatar</div>
             <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
           </div>
 
-          <div id="join-error" class="hidden text-sm font-bold text-rose-700 bg-rose-50 border-2 border-rose-300 rounded-xl px-3 py-2 text-center"></div>
+          <div id="join-error" class="hidden text-sm font-bold text-rose-300 bg-rose-950/80 border-2 border-rose-500/70 rounded-xl px-3 py-2 text-center"></div>
 
           <button id="btn-join-submit" type="submit" class="btn-pop bg-pink-500 hover:bg-pink-400 text-white font-display font-bold text-xl py-3.5 rounded-2xl mt-1">
             Join Room →
           </button>
-          <button id="btn-join-back" type="button" class="text-sm font-bold text-slate-500 hover:text-slate-800 py-1">
+          <button id="btn-join-back" type="button" class="text-sm font-bold text-slate-400 hover:text-slate-200 py-1">
             ← Back to Home
           </button>
         </form>
@@ -398,93 +403,93 @@
     <!-- ==================== VIEW: PLAYER GAME ==================== -->
     <section id="view-player-game" class="hidden flex-1 flex flex-col max-w-md mx-auto w-full gap-4 py-2">
       <!-- Player HUD -->
-      <div class="card-pop-sm px-4 py-2.5 bg-white flex items-center justify-between gap-2">
+      <div class="card-pop-sm px-4 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span id="p-hud-avatar" class="text-2xl">🐮</span>
-          <span id="p-hud-name" class="font-bold text-slate-900 truncate">Player</span>
+          <span id="p-hud-name" class="font-bold text-slate-100 truncate">Player</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="p-hud-pink-cow" class="hidden text-xs font-extrabold bg-pink-100 border border-pink-500 text-pink-700 px-2 py-0.5 rounded-full">🐄 PINK COW</span>
-          <span class="font-display font-bold text-base bg-emerald-100 border-2 border-slate-900 px-2.5 py-0.5 rounded-full">
+          <span id="p-hud-pink-cow" class="hidden text-xs font-extrabold bg-pink-100 border border-pink-500 text-pink-300 px-2 py-0.5 rounded-full">🐄 PINK COW</span>
+          <span class="font-display font-bold text-base bg-emerald-950 text-emerald-300 border-2 border-emerald-500/60 px-2.5 py-0.5 rounded-full">
             <span id="p-hud-score">0</span> pts
           </span>
         </div>
       </div>
 
       <!-- Phase: Waiting in Lobby -->
-      <div id="p-phase-lobby" class="card-pop p-8 bg-white text-center flex-1 flex flex-col items-center justify-center">
+      <div id="p-phase-lobby" class="card-pop p-8 text-center flex-1 flex flex-col items-center justify-center">
         <div class="text-6xl mb-3 animate-floaty">🎉</div>
-        <h2 class="font-display text-3xl font-bold text-slate-900 mb-2">You're in!</h2>
-        <p class="text-slate-500 text-sm mb-4">Look up at the big screen and wait for the host to start the game.</p>
-        <div class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1">
+        <h2 class="font-display text-3xl font-bold text-slate-100 mb-2">You're in!</h2>
+        <p class="text-slate-400 text-sm mb-4">Look up at the big screen and wait for the host to start the game.</p>
+        <div class="text-xs font-bold bg-emerald-50 text-emerald-400 border border-emerald-200 rounded-full px-3 py-1">
           <span id="p-lobby-count">1</span> player(s) in the herd
         </div>
       </div>
 
       <!-- Phase: Answering Question -->
-      <div id="p-phase-question" class="hidden card-pop p-6 bg-white flex-1 flex flex-col justify-between gap-4">
+      <div id="p-phase-question" class="hidden card-pop p-6 flex-1 flex flex-col justify-between gap-4">
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-pink-500">Round <span id="p-round-num">1</span></span>
-            <span id="p-timer-pill" class="hidden text-xs font-extrabold bg-amber-100 border border-slate-900 px-2.5 py-0.5 rounded-full">⏱️ <span id="p-timer-val">45</span>s</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-pink-400">Round <span id="p-round-num">1</span></span>
+            <span id="p-timer-pill" class="hidden text-xs font-extrabold bg-amber-950 text-amber-300 border border-amber-500/60 px-2.5 py-0.5 rounded-full">⏱️ <span id="p-timer-val">45</span>s</span>
           </div>
-          <h2 id="p-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-snug mb-5"></h2>
+          <h2 id="p-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-100 leading-snug mb-5"></h2>
 
           <form id="form-answer" class="flex flex-col gap-3">
-            <label for="input-answer" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Your Answer (think like everyone else!)</label>
+            <label for="input-answer" class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Your Answer (think like everyone else!)</label>
             <input id="input-answer" type="text" maxlength="60" autocomplete="off" placeholder="Type your answer..."
-              class="w-full font-bold text-xl bg-amber-50 border-3 border-slate-900 rounded-2xl px-4 py-3.5 focus:outline-none focus:ring-4 focus:ring-emerald-200" />
+              class="w-full font-bold text-xl bg-slate-900 text-slate-100 border-2 border-emerald-500/70 rounded-2xl px-4 py-3.5 placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-200" />
             <button type="submit" id="btn-submit-answer" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl py-3.5 rounded-2xl">
               Lock In Answer ✓
             </button>
           </form>
         </div>
 
-        <div id="p-locked-banner" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center">
-          <div class="text-xs font-extrabold uppercase text-emerald-700 mb-1">Locked In!</div>
-          <div id="p-locked-answer-text" class="font-display font-bold text-xl text-slate-900 mb-2"></div>
-          <p class="text-xs text-slate-600 mb-2">You can still change it until the host reveals!</p>
-          <button id="btn-edit-answer" type="button" class="btn-pop bg-white text-xs font-bold px-3 py-1.5 rounded-lg">
+        <div id="p-locked-banner" class="hidden bg-emerald-950/70 border-2 border-emerald-500 rounded-2xl p-4 text-center">
+          <div class="text-xs font-extrabold uppercase text-emerald-400 mb-1">Locked In!</div>
+          <div id="p-locked-answer-text" class="font-display font-bold text-xl text-slate-100 mb-2"></div>
+          <p class="text-xs text-slate-300 mb-2">You can still change it until the host reveals!</p>
+          <button id="btn-edit-answer" type="button" class="btn-pop bg-slate-800 text-slate-100 text-xs font-bold px-3 py-1.5 rounded-lg">
             Edit Answer
           </button>
         </div>
       </div>
 
       <!-- Phase: Reveal Result -->
-      <div id="p-phase-reveal" class="hidden card-pop p-7 bg-white text-center flex-1 flex flex-col items-center justify-center gap-3">
+      <div id="p-phase-reveal" class="hidden card-pop p-7 text-center flex-1 flex flex-col items-center justify-center gap-3">
         <div id="p-reveal-emoji" class="text-6xl">🐄</div>
-        <h2 id="p-reveal-title" class="font-display text-3xl font-bold text-slate-900">Eyes on the main screen!</h2>
-        <p id="p-reveal-desc" class="text-slate-600 text-sm max-w-xs"></p>
-        <div id="p-reveal-my-answer" class="bg-slate-100 border-2 border-slate-200 rounded-xl px-4 py-2 font-bold text-slate-800 text-sm"></div>
+        <h2 id="p-reveal-title" class="font-display text-3xl font-bold text-slate-100">Eyes on the main screen!</h2>
+        <p id="p-reveal-desc" class="text-slate-300 text-sm max-w-xs"></p>
+        <div id="p-reveal-my-answer" class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-2 font-bold text-slate-100 text-sm"></div>
       </div>
 
       <!-- Phase: Winner -->
-      <div id="p-phase-winner" class="hidden card-pop p-7 bg-amber-50 text-center flex-1 flex flex-col items-center justify-center gap-3">
+      <div id="p-phase-winner" class="hidden card-pop p-7 bg-gradient-to-b from-amber-950/70 to-slate-900 text-center flex-1 flex flex-col items-center justify-center gap-3">
         <div class="text-6xl">🏆</div>
-        <h2 id="p-winner-title" class="font-display text-3xl font-bold text-slate-900">Game Over!</h2>
-        <p id="p-winner-desc" class="text-slate-600 text-sm"></p>
+        <h2 id="p-winner-title" class="font-display text-3xl font-bold text-slate-100">Game Over!</h2>
+        <p id="p-winner-desc" class="text-slate-300 text-sm"></p>
       </div>
     </section>
 
   </main>
 
   <!-- Custom Questions Modal -->
-  <div id="modal-questions" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="card-pop bg-white w-full max-w-lg p-6 max-h-[85vh] flex flex-col">
+  <div id="modal-questions" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="card-pop w-full max-w-lg p-6 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-2xl font-bold text-slate-900">Custom Questions</h3>
-        <button id="btn-close-questions" class="w-8 h-8 rounded-full border-2 border-slate-900 font-bold hover:bg-slate-100">✕</button>
+        <h3 class="font-display text-2xl font-bold text-slate-100">Custom Questions</h3>
+        <button id="btn-close-questions" class="w-8 h-8 rounded-full border-2 border-slate-600 text-slate-200 font-bold hover:bg-slate-800">✕</button>
       </div>
-      <p class="text-xs text-slate-500 mb-3">Add your own inside jokes or group prompts. Custom questions appear first in the deck!</p>
+      <p class="text-xs text-slate-400 mb-3">Add your own inside jokes or group prompts. Custom questions appear first in the deck!</p>
       <form id="form-custom-q" class="flex gap-2 mb-4">
         <input id="input-custom-q" type="text" maxlength="120" placeholder="e.g. Best fast food fries?"
-          class="flex-1 bg-slate-50 border-2 border-slate-900 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-300" />
+          class="flex-1 bg-slate-900 text-slate-100 border-2 border-slate-600 rounded-xl px-3 py-2 placeholder-slate-500 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-300" />
         <button type="submit" class="btn-pop bg-purple-500 text-white font-bold text-sm px-4 py-2 rounded-xl">Add</button>
       </form>
       <div id="custom-q-list" class="flex-1 overflow-y-auto flex flex-col gap-2 min-h-[80px] max-h-[260px]"></div>
-      <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-        <span class="text-xs text-slate-500">Built-in deck: <strong id="builtin-q-count">0</strong> prompts</span>
-        <button id="btn-done-questions" class="btn-pop bg-slate-900 text-white font-bold text-sm px-5 py-2 rounded-xl">Done</button>
+      <div class="mt-4 pt-3 border-t border-slate-700 flex items-center justify-between">
+        <span class="text-xs text-slate-400">Built-in deck: <strong id="builtin-q-count">0</strong> prompts</span>
+        <button id="btn-done-questions" class="btn-pop bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2 rounded-xl">Done</button>
       </div>
     </div>
   </div>
@@ -651,10 +656,10 @@
 
     function showToast(msg, tone = 'info') {
       const colors = {
-        info: 'bg-slate-900 text-white',
+        info: 'bg-slate-800 text-slate-100',
         success: 'bg-emerald-600 text-white',
         pink: 'bg-pink-500 text-white',
-        warn: 'bg-amber-500 text-slate-900',
+        warn: 'bg-amber-500 text-slate-100',
         error: 'bg-rose-600 text-white'
       };
       const el = document.createElement('div');
@@ -830,9 +835,9 @@
     function setHostStatus(text, tone = 'amber') {
       const statusEl = $('host-conn-status');
       const classes = {
-        emerald: 'text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1',
-        amber: 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-3 py-1',
-        rose: 'text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-3 py-1'
+        emerald: 'text-xs font-semibold text-emerald-400 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1',
+        amber: 'text-xs font-semibold text-amber-300 bg-amber-950/80 border border-amber-500/60 rounded-full px-3 py-1',
+        rose: 'text-xs font-semibold text-rose-300 bg-rose-50 border border-rose-200 rounded-full px-3 py-1'
       };
       statusEl.textContent = text;
       statusEl.className = classes[tone] || classes.amber;
@@ -995,19 +1000,19 @@
       $('lobby-player-count').textContent = state.players.length;
       if (state.players.length === 0) {
         grid.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+          <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-700 rounded-2xl">
             <span class="text-3xl mb-1">👀</span>
             <span class="font-medium text-sm">Waiting for players to scan or enter the code...</span>
             <span class="text-xs mt-1">Need to test solo? Click <strong>Add Demo Bot</strong>!</span>
           </div>`;
       } else {
         grid.innerHTML = state.players.map((p) => `
-          <div class="card-pop-sm p-3 bg-white flex items-center justify-between gap-2 animate-bounce-in">
+          <div class="card-pop-sm p-3 bg-slate-800/80 flex items-center justify-between gap-2 animate-bounce-in">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-2xl leading-none">${p.avatar}</span>
               <div class="min-w-0">
-                <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-[11px] font-semibold ${p.isBot ? 'text-amber-600' : (p.connected ? 'text-emerald-600' : 'text-rose-500')}">
+                <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] font-semibold ${p.isBot ? 'text-amber-400' : (p.connected ? 'text-emerald-600' : 'text-rose-500')}">
                   ${p.isBot ? 'Demo Bot' : (p.connected ? 'Connected' : 'Offline')}
                 </div>
               </div>
@@ -1131,12 +1136,12 @@
       $('host-answered-count').textContent = locked;
       $('host-total-players').textContent = total;
       $('host-status-grid').innerHTML = state.players.map((p) => `
-        <div class="card-pop-sm p-3 flex items-center justify-between gap-2 transition-colors ${p.locked ? 'bg-emerald-100 border-emerald-700' : 'bg-white'}">
+        <div class="card-pop-sm p-3 flex items-center justify-between gap-2 transition-colors ${p.locked ? 'bg-emerald-950/80 border-emerald-500' : 'bg-slate-800/80'}">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-2xl">${p.avatar}</span>
             <div class="min-w-0">
-              <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[11px] font-bold text-slate-500">${p.score} pts ${p.hasPinkCow ? '• 🐄' : ''}</div>
+              <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] font-bold text-slate-400">${p.score} pts ${p.hasPinkCow ? '• 🐄' : ''}</div>
             </div>
           </div>
           <span class="text-lg shrink-0">${p.locked ? '✅' : '💭'}</span>
@@ -1269,20 +1274,20 @@
       const outcome = computeRoundOutcome();
       const banner = $('reveal-outcome-banner');
       if (state.revealGroups.length === 0) {
-        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-slate-100 text-slate-700';
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-slate-100 text-slate-200';
         banner.textContent = 'No answers submitted this round!';
       } else if (outcome.majorityGroupIds.length > 0) {
         const winGrp = state.revealGroups.find((g) => g.id === outcome.majorityGroupIds[0]);
         const cowNote = outcome.pinkCowPlayerId
           ? ` • 🐄 Pink Cow goes to ${state.players.find((p) => p.id === outcome.pinkCowPlayerId)?.name}!`
           : '';
-        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-emerald-100 text-emerald-800';
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-emerald-500/70 bg-emerald-950/80 text-emerald-300';
         banner.textContent = `Majority Herd: "${winGrp.label}" (+1 pt each)${cowNote}`;
       } else if (outcome.isTie) {
-        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-amber-100 text-amber-800';
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-amber-500/70 bg-amber-950/80 text-amber-300';
         banner.textContent = 'Tie for largest herd — no points awarded!';
       } else {
-        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-rose-100 text-rose-800';
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-rose-500/70 bg-rose-950/80 text-rose-300';
         banner.textContent = 'Everyone had a unique answer — no points awarded!';
       }
 
@@ -1296,23 +1301,23 @@
         const playersHtml = g.playerIds.map((pid) => {
           const p = state.players.find((pl) => pl.id === pid);
           if (!p) return '';
-          return `<span class="inline-flex items-center gap-1 bg-white/90 border-2 border-slate-900 rounded-full px-2.5 py-0.5 text-xs font-bold shadow-[0_2px_0_#1F2937]">${p.avatar} ${escapeHtml(p.name)}</span>`;
+          return `<span class="inline-flex items-center gap-1 bg-slate-900/90 text-slate-100 border-2 border-slate-600 rounded-full px-2.5 py-0.5 text-xs font-bold shadow-[0_2px_0_#020617]">${p.avatar} ${escapeHtml(p.name)}</span>`;
         }).join('');
 
-        let cardBg = 'bg-white';
+        let cardBg = 'bg-slate-800/90';
         let badge = '';
-        let barColor = 'bg-slate-300';
+        let barColor = 'bg-slate-500';
         if (isWin) {
-          cardBg = 'bg-emerald-50';
+          cardBg = 'bg-emerald-950/70 border-emerald-500/80';
           barColor = 'bg-emerald-400';
           badge = `<span class="bg-emerald-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-slate-900">+1 HERD</span>`;
         } else if (isCow) {
-          cardBg = 'bg-pink-50 pink-cow-glow';
+          cardBg = 'bg-pink-950/70 border-pink-500 pink-cow-glow';
           barColor = 'bg-pink-400';
           badge = `<span class="bg-pink-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-slate-900">🐄 PINK COW</span>`;
         }
         if (isMergeSrc) {
-          cardBg = 'bg-sky-100 ring-4 ring-sky-400';
+          cardBg = 'bg-sky-950 ring-4 ring-sky-400';
         }
 
         return `
@@ -1320,10 +1325,10 @@
             <div class="absolute inset-y-0 left-0 ${barColor} opacity-20 herd-bar-fill" style="width:${pct}%"></div>
             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="font-display font-bold text-xl sm:text-2xl text-slate-900 break-words">${escapeHtml(g.label)}</span>
+                <span class="font-display font-bold text-xl sm:text-2xl text-slate-100 break-words">${escapeHtml(g.label)}</span>
                 ${badge}
               </div>
-              <div class="font-display font-bold text-lg text-slate-700 shrink-0">${g.playerIds.length} ${g.playerIds.length === 1 ? 'vote' : 'votes'}</div>
+              <div class="font-display font-bold text-lg text-slate-200 shrink-0">${g.playerIds.length} ${g.playerIds.length === 1 ? 'vote' : 'votes'}</div>
             </div>
             <div class="relative z-10 flex flex-wrap gap-1.5">${playersHtml}</div>
           </button>
@@ -1333,10 +1338,10 @@
       // Scoreboard strip
       const sorted = [...state.players].sort((a, b) => b.score - a.score);
       $('reveal-scoreboard').innerHTML = sorted.map((p) => `
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-slate-900 text-xs font-bold ${p.hasPinkCow ? 'bg-pink-100' : 'bg-slate-50'}">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-slate-600 text-xs font-bold text-slate-100 ${p.hasPinkCow ? 'bg-pink-950/80 border-pink-500/70' : 'bg-slate-800'}">
           <span>${p.avatar}</span>
           <span>${escapeHtml(p.name)}</span>
-          <span class="bg-slate-900 text-white rounded-full px-1.5 py-0.2">${p.score}</span>
+          <span class="bg-slate-950 text-emerald-300 rounded-full px-1.5 py-0.2">${p.score}</span>
           ${p.hasPinkCow ? '<span title="Has Pink Cow">🐄</span>' : ''}
         </div>
       `).join('');
@@ -1382,14 +1387,14 @@
         : 'Thanks for playing Herd Mind!';
 
       $('final-leaderboard').innerHTML = sorted.map((p, i) => `
-        <div class="card-pop-sm px-4 py-2.5 flex items-center justify-between ${i === 0 ? 'bg-amber-100' : 'bg-white'}">
+        <div class="card-pop-sm px-4 py-2.5 flex items-center justify-between ${i === 0 ? 'bg-amber-950/70 border-amber-500/70' : 'bg-slate-800/80'}">
           <div class="flex items-center gap-2.5">
-            <span class="font-display font-bold text-lg w-6 text-center text-slate-500">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+            <span class="font-display font-bold text-lg w-6 text-center text-slate-400">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
             <span class="text-2xl">${p.avatar}</span>
-            <span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>
-            ${p.hasPinkCow ? '<span class="text-xs font-extrabold bg-pink-200 text-pink-800 px-2 py-0.5 rounded-full">🐄 Pink Cow</span>' : ''}
+            <span class="font-bold text-slate-100">${escapeHtml(p.name)}</span>
+            ${p.hasPinkCow ? '<span class="text-xs font-extrabold bg-pink-950 border border-pink-500/60 text-pink-300 px-2 py-0.5 rounded-full">🐄 Pink Cow</span>' : ''}
           </div>
-          <span class="font-display font-bold text-xl text-emerald-700">${p.score} pts</span>
+          <span class="font-display font-bold text-xl text-emerald-400">${p.score} pts</span>
         </div>
       `).join('');
 
@@ -1426,13 +1431,13 @@
       $('builtin-q-count').textContent = BUILTIN_QUESTIONS.length;
       const list = $('custom-q-list');
       if (state.customQuestions.length === 0) {
-        list.innerHTML = '<div class="text-center text-xs text-slate-400 py-5 border border-dashed border-slate-200 rounded-xl">No custom questions yet. Add one above!</div>';
+        list.innerHTML = '<div class="text-center text-xs text-slate-400 py-5 border border-dashed border-slate-700 rounded-xl">No custom questions yet. Add one above!</div>';
         return;
       }
       list.innerHTML = state.customQuestions.map((q, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800">
+        <div class="flex items-center justify-between gap-2 bg-purple-950/60 border border-purple-500/50 rounded-xl px-3 py-2 text-sm font-semibold text-slate-100">
           <span class="break-words">${escapeHtml(q)}</span>
-          <button onclick="deleteCustomQ(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold shrink-0 px-1.5">✕</button>
+          <button onclick="deleteCustomQ(${idx})" class="text-rose-500 hover:text-rose-300 text-xs font-bold shrink-0 px-1.5">✕</button>
         </div>
       `).join('');
     }
@@ -1449,7 +1454,7 @@
     function renderAvatarPicker() {
       $('avatar-picker').innerHTML = AVATARS.map((av) => `
         <button type="button" onclick="selectAvatar('${av}')" data-av="${av}"
-          class="text-2xl aspect-square rounded-xl border-2 flex items-center justify-center transition ${state.myAvatar === av ? 'bg-pink-200 border-slate-900 scale-105 shadow-[0_2px_0_#1F2937]' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+          class="text-2xl aspect-square rounded-xl border-2 flex items-center justify-center transition ${state.myAvatar === av ? 'bg-pink-600/40 border-pink-400 scale-105 shadow-[0_2px_0_#020617]' : 'bg-slate-900/70 border-slate-700 hover:bg-slate-800'}">
           ${av}
         </button>
       `).join('');
