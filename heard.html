@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Herd Mind — Party Game</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -496,24 +496,14 @@
     const AVATARS = ['🐮', '🐷', '🐔', '🐑', '🐴', '🦆', '🐶', '🐱', '🦊', '🐸', '🐼', '🦁', '🐙', '🦄', '🦖', '🍕', '🌮', '🚀'];
     const BOT_NAMES = ['Barnaby', 'Daisy', 'Clover', 'Milo', 'Waffles', 'Pepper', 'Biscuit', 'Nugget'];
     const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const PEER_PREFIX = 'herdmind-v1-';
-    const PEER_CONFIG = {
-      host: '0.peerjs.com',
-      port: 443,
-      path: '/',
-      secure: true,
-      pingInterval: 5000,
-      debug: 1,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
-        ]
-      }
-    };
+    const TOPIC_PREFIX = 'herdmind/v1/';
+    const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+    function getTopic(code, sub) {
+      return `${TOPIC_PREFIX}${code}/${sub}`;
+    }
+    function randomClientId(prefix) {
+      return `${prefix}-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
+    }
 
     const BUILTIN_QUESTIONS = [
       "What is the best pizza topping?",
@@ -621,9 +611,8 @@
     const state = {
       role: null, // 'host' | 'player'
       roomCode: '',
-      peer: null,
-      connections: {}, // host: { peerId: DataConnection }
-      hostConn: null,  // player: DataConnection
+      mqttClient: null,
+      connected: false,
 
       // Host game state
       players: [], // { id, name, avatar, score, hasPinkCow, isBot, connected, answer, locked }
@@ -747,19 +736,32 @@
       }
     }
 
+    function publishJson(topic, obj) {
+      if (!state.mqttClient || !state.mqttClient.connected) return false;
+      try {
+        state.mqttClient.publish(topic, JSON.stringify(obj), { qos: 0 });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function broadcast(msg) {
-      Object.values(state.connections).forEach((conn) => {
-        try {
-          if (conn && conn.open) conn.send(msg);
-        } catch (_) {}
-      });
+      if (!state.roomCode) return;
+      publishJson(getTopic(state.roomCode, 'to_all'), msg);
     }
 
     function sendToPlayer(playerId, msg) {
-      const conn = state.connections[playerId];
-      try {
-        if (conn && conn.open) conn.send(msg);
-      } catch (_) {}
+      if (!state.roomCode || !playerId) return;
+      publishJson(getTopic(state.roomCode, `to/${playerId}`), msg);
+    }
+
+    function disconnectMqtt() {
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch (_) {}
+        state.mqttClient = null;
+      }
+      state.connected = false;
     }
 
     function syncAllPlayersState() {
@@ -839,82 +841,83 @@
     }
 
     function initHostPeer() {
-      if (state.peer) {
-        try { state.peer.destroy(); } catch (_) {}
-        state.peer = null;
-      }
-      state.connections = {};
-      setHostStatus('Connecting to room network...', 'amber');
+      disconnectMqtt();
+      setHostStatus('Connecting to room server...', 'amber');
 
-      if (typeof Peer === 'undefined') {
-        setHostStatus('PeerJS library failed to load — check internet or use Demo Bots.', 'rose');
+      if (typeof mqtt === 'undefined') {
+        setHostStatus('Multiplayer library failed to load — check internet or use Demo Bots.', 'rose');
         return;
       }
 
       try {
-        const peer = new Peer(PEER_PREFIX + state.roomCode, PEER_CONFIG);
-        state.peer = peer;
-
-        peer.on('open', (id) => {
-          console.log('[HerdMind Host] Peer open:', id);
-          setHostStatus(`● Live (${state.roomCode}) — phones can join now!`, 'emerald');
+        const client = mqtt.connect(MQTT_BROKER_URL, {
+          clientId: randomClientId('hm-host'),
+          clean: true,
+          connectTimeout: 10000,
+          reconnectPeriod: 2500,
+          keepalive: 25
         });
+        state.mqttClient = client;
 
-        peer.on('disconnected', () => {
-          if (state.peer !== peer || peer.destroyed) return;
-          setHostStatus('Signal dropped — reconnecting...', 'amber');
-          setTimeout(() => {
-            if (state.peer === peer && !peer.destroyed && peer.disconnected) {
-              try { peer.reconnect(); } catch (_) {}
-            }
-          }, 1000);
-        });
-
-        peer.on('connection', (conn) => {
-          console.log('[HerdMind Host] Incoming connection from:', conn.peer);
-          conn.on('data', (data) => handleHostIncomingData(conn, data));
-          conn.on('error', (err) => console.warn('[HerdMind Host] Conn error:', err));
-          conn.on('close', () => {
-            const p = state.players.find((pl) => pl.id === conn.peer);
-            if (p) {
-              p.connected = false;
-              showToast(`${p.name} disconnected`, 'warn');
-              if (state.phase === 'lobby') renderLobby();
-              if (state.phase === 'question') renderHostQuestionGrid();
+        client.on('connect', () => {
+          state.connected = true;
+          const toHostTopic = getTopic(state.roomCode, 'to_host');
+          client.subscribe(toHostTopic, (err) => {
+            if (err) {
+              setHostStatus('Could not subscribe to room — tap Reconnect', 'rose');
+            } else {
+              setHostStatus(`● Live (${state.roomCode}) — phones can join now!`, 'emerald');
             }
           });
         });
 
-        peer.on('error', (err) => {
-          const et = err && err.type ? err.type : 'unknown';
-          console.warn('[HerdMind Host] Peer error:', et, err);
-          if (et === 'unavailable-id') {
-            state.roomCode = generateRoomCode();
-            updateHostJoinDisplay();
-            initHostPeer();
-            return;
-          }
-          if (et === 'network' || et === 'server-error' || et === 'socket-error' || et === 'socket-closed') {
-            setHostStatus(`Network issue (${et}) — tap Reconnect`, 'rose');
-            return;
-          }
-          setHostStatus(`Connection notice (${et}) — tap Reconnect or use Demo Bots`, 'amber');
+        client.on('message', (topic, payload) => {
+          if (topic !== getTopic(state.roomCode, 'to_host')) return;
+          try {
+            const data = JSON.parse(payload.toString());
+            handleHostIncomingData(data);
+          } catch (_) {}
+        });
+
+        client.on('reconnect', () => {
+          setHostStatus('Reconnecting to room server...', 'amber');
+        });
+
+        client.on('offline', () => {
+          state.connected = false;
+          setHostStatus('Offline — retrying connection...', 'amber');
+        });
+
+        client.on('error', (err) => {
+          console.warn('[HerdMind Host] MQTT error:', err);
+          setHostStatus('Connection issue — tap Reconnect or use Demo Bots', 'amber');
         });
       } catch (e) {
         setHostStatus('Live network blocked here — use Demo Bots to test!', 'amber');
       }
     }
 
-    function handleHostIncomingData(conn, data) {
-      if (!data || !data.type) return;
+    function handleHostIncomingData(data) {
+      if (!data || !data.type || !data.playerId) return;
+
+      if (data.type === 'leave') {
+        const p = state.players.find((pl) => pl.id === data.playerId);
+        if (p) {
+          p.connected = false;
+          showToast(`${p.name} left the room`, 'warn');
+          if (state.phase === 'lobby') renderLobby();
+          if (state.phase === 'question') renderHostQuestionGrid();
+        }
+        return;
+      }
 
       if (data.type === 'join') {
         const cleanName = (data.name || 'Player').trim().slice(0, 16) || 'Player';
         const avatar = AVATARS.includes(data.avatar) ? data.avatar : AVATARS[0];
-        let existing = state.players.find((p) => p.id === conn.peer);
+        let existing = state.players.find((p) => p.id === data.playerId);
         if (!existing) {
           existing = {
-            id: conn.peer,
+            id: data.playerId,
             name: cleanName,
             avatar,
             score: 0,
@@ -932,8 +935,7 @@
           existing.avatar = avatar;
           existing.connected = true;
         }
-        state.connections[conn.peer] = conn;
-        conn.send({
+        sendToPlayer(existing.id, {
           type: 'joined_ok',
           playerId: existing.id,
           name: existing.name,
@@ -951,7 +953,7 @@
       }
 
       if (data.type === 'submit_answer' && state.phase === 'question') {
-        const p = state.players.find((pl) => pl.id === conn.peer);
+        const p = state.players.find((pl) => pl.id === data.playerId);
         if (!p) return;
         const ans = (data.answer || '').trim().slice(0, 60);
         if (!ans) return;
@@ -985,7 +987,6 @@
 
     function removePlayer(id) {
       state.players = state.players.filter((p) => p.id !== id);
-      delete state.connections[id];
       renderLobby();
     }
 
@@ -1495,7 +1496,7 @@
         errBox.classList.remove('hidden');
         return;
       }
-      if (typeof Peer === 'undefined') {
+      if (typeof mqtt === 'undefined') {
         errBox.textContent = 'Unable to load multiplayer library. Please check your internet connection.';
         errBox.classList.remove('hidden');
         return;
@@ -1503,13 +1504,13 @@
 
       btn.disabled = true;
       btn.textContent = 'Connecting...';
-
-      if (state.peer) {
-        try { state.peer.destroy(); } catch (_) {}
-      }
+      disconnectMqtt();
 
       state.roomCode = code;
       state.myName = name;
+      if (!state.myId) {
+        state.myId = randomClientId('p');
+      }
 
       let settled = false;
       function failJoin(message) {
@@ -1522,58 +1523,76 @@
         errBox.classList.remove('hidden');
       }
 
-      const peer = new Peer(PEER_CONFIG);
-      state.peer = peer;
-
       const timeout = setTimeout(() => {
-        if (!state.hostConn || !state.hostConn.open) {
-          failJoin(`Timed out connecting to room "${code}". Check that the host screen says "● Live", or try turning off VPN / switching both devices to Wi-Fi.`);
+        if (!settled) {
+          failJoin(`No response from room "${code}". Make sure the computer screen shows "● Live (${code})" and matches this code.`);
         }
-      }, 18000);
+      }, 12000);
 
-      peer.on('open', (myPeerId) => {
-        console.log('[HerdMind Player] Peer open:', myPeerId, '-> connecting to', PEER_PREFIX + code);
-        btn.textContent = 'Finding room...';
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-        state.hostConn = conn;
+      try {
+        const toHostTopic = getTopic(code, 'to_host');
+        const myTopic = getTopic(code, `to/${state.myId}`);
+        const allTopic = getTopic(code, 'to_all');
 
-        conn.on('open', () => {
-          btn.textContent = 'Joining herd...';
-          conn.send({ type: 'join', name: state.myName, avatar: state.myAvatar });
-        });
-
-        conn.on('data', (data) => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeout);
-            btn.disabled = false;
-            btn.textContent = 'Join Room →';
+        const client = mqtt.connect(MQTT_BROKER_URL, {
+          clientId: randomClientId('hm-p'),
+          clean: true,
+          connectTimeout: 10000,
+          reconnectPeriod: 2500,
+          keepalive: 25,
+          will: {
+            topic: toHostTopic,
+            payload: JSON.stringify({ type: 'leave', playerId: state.myId }),
+            qos: 0,
+            retain: false
           }
-          handlePlayerIncomingData(data);
+        });
+        state.mqttClient = client;
+
+        client.on('connect', () => {
+          state.connected = true;
+          $('conn-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+          client.subscribe([myTopic, allTopic], (err) => {
+            if (err) {
+              failJoin('Could not join room channel. Please try again.');
+              return;
+            }
+            btn.textContent = 'Joining herd...';
+            publishJson(toHostTopic, {
+              type: 'join',
+              playerId: state.myId,
+              name: state.myName,
+              avatar: state.myAvatar
+            });
+          });
         });
 
-        conn.on('error', (err) => {
-          console.warn('[HerdMind Player] Conn error:', err);
-          failJoin(`Connection error joining "${code}". Please try again.`);
+        client.on('message', (topic, payload) => {
+          if (topic !== myTopic && topic !== allTopic) return;
+          try {
+            const data = JSON.parse(payload.toString());
+            if (!settled && data.type === 'joined_ok') {
+              settled = true;
+              clearTimeout(timeout);
+              btn.disabled = false;
+              btn.textContent = 'Join Room →';
+            }
+            handlePlayerIncomingData(data);
+          } catch (_) {}
         });
 
-        conn.on('close', () => {
-          showToast('Disconnected from host room', 'error');
-          $('conn-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
+        client.on('offline', () => {
+          state.connected = false;
+          $('conn-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
         });
-      });
 
-      peer.on('error', (err) => {
-        const et = err && err.type ? err.type : 'unknown';
-        console.warn('[HerdMind Player] Peer error:', et, err);
-        if (et === 'peer-unavailable') {
-          failJoin(`Room "${code}" wasn't found on the server. Make sure the computer screen says "● Live (${code})" and click Reconnect on the computer if needed.`);
-        } else if (et === 'network' || et === 'server-error' || et === 'socket-error') {
-          failJoin(`Couldn't reach the room server (${et}). Check your phone's internet connection or try again.`);
-        } else {
-          failJoin(`Could not connect to room "${code}" (${et}). Verify the code and try again!`);
-        }
-      });
+        client.on('error', (err) => {
+          console.warn('[HerdMind Player] MQTT error:', err);
+          failJoin('Could not reach the room server. Please check your internet and try again.');
+        });
+      } catch (e) {
+        failJoin('Connection failed. Please refresh and try again.');
+      }
     }
 
     function handlePlayerIncomingData(data) {
@@ -1678,7 +1697,7 @@
     $('btn-home-logo').addEventListener('click', () => {
       if (state.phase === 'landing' || confirmReset()) {
         clearHostTimer();
-        if (state.peer) { try { state.peer.destroy(); } catch (_) {} state.peer = null; }
+        disconnectMqtt();
         state.role = null;
         state.roomCode = '';
         switchView('view-landing');
@@ -1779,15 +1798,14 @@
       e.preventDefault();
       const ans = $('input-answer').value.trim();
       if (!ans) return;
-      if (state.hostConn && state.hostConn.open) {
-        state.hostConn.send({ type: 'submit_answer', answer: ans });
+      if (publishJson(getTopic(state.roomCode, 'to_host'), { type: 'submit_answer', playerId: state.myId, answer: ans })) {
         state.myLockedAnswer = ans;
         $('p-locked-answer-text').textContent = ans;
         $('form-answer').classList.add('hidden');
         $('p-locked-banner').classList.remove('hidden');
         SFX.lock();
       } else {
-        showToast('Not connected to host!', 'error');
+        showToast('Reconnecting to room — try again in a second!', 'error');
       }
     });
 
