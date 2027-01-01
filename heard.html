@@ -183,8 +183,13 @@
               🤖 Add Demo Bot
             </button>
           </div>
-          <div id="host-conn-status" class="mt-3 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
-            Connecting to room network...
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <div id="host-conn-status" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+              Connecting to room network...
+            </div>
+            <button id="btn-host-reconnect" type="button" class="text-xs font-bold text-slate-600 hover:text-slate-900 underline">
+              Reconnect
+            </button>
           </div>
         </div>
 
@@ -492,6 +497,23 @@
     const BOT_NAMES = ['Barnaby', 'Daisy', 'Clover', 'Milo', 'Waffles', 'Pepper', 'Biscuit', 'Nugget'];
     const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const PEER_PREFIX = 'herdmind-v1-';
+    const PEER_CONFIG = {
+      host: '0.peerjs.com',
+      port: 443,
+      path: '/',
+      secure: true,
+      pingInterval: 5000,
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+      }
+    };
 
     const BUILTIN_QUESTIONS = [
       "What is the best pizza topping?",
@@ -771,11 +793,18 @@
       state.winnerId = null;
       buildQuestionDeck();
 
+      updateHostJoinDisplay();
+      switchView('view-host-lobby');
+      renderLobby();
+      initHostPeer();
+    }
+
+    function updateHostJoinDisplay() {
       $('host-room-code').textContent = state.roomCode;
+      $('top-room-code').textContent = state.roomCode;
       const joinUrl = getJoinUrl(state.roomCode);
       $('host-join-url').textContent = joinUrl;
 
-      // Generate QR code
       const qrEl = $('host-qr');
       qrEl.innerHTML = '';
       try {
@@ -794,10 +823,19 @@
       } catch (_) {
         qrEl.innerHTML = '<div class="text-xs text-slate-400 p-4">Use room code above!</div>';
       }
+    }
 
-      switchView('view-host-lobby');
-      renderLobby();
-      initHostPeer();
+    function setHostStatus(text, tone = 'amber') {
+      const statusEl = $('host-conn-status');
+      const classes = {
+        emerald: 'text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1',
+        amber: 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-3 py-1',
+        rose: 'text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-3 py-1'
+      };
+      statusEl.textContent = text;
+      statusEl.className = classes[tone] || classes.amber;
+      const dotColors = { emerald: 'bg-emerald-500', amber: 'bg-amber-500', rose: 'bg-rose-500' };
+      $('conn-dot').className = `w-2 h-2 rounded-full ${dotColors[tone] || 'bg-amber-500'}`;
     }
 
     function initHostPeer() {
@@ -806,29 +844,36 @@
         state.peer = null;
       }
       state.connections = {};
-      const statusEl = $('host-conn-status');
-      statusEl.textContent = 'Connecting to room network...';
-      statusEl.className = 'mt-3 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1';
-      $('conn-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
+      setHostStatus('Connecting to room network...', 'amber');
 
       if (typeof Peer === 'undefined') {
-        statusEl.textContent = 'Peer network unavailable — Demo Bot mode ready!';
-        statusEl.className = 'mt-3 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-3 py-1';
+        setHostStatus('PeerJS library failed to load — check internet or use Demo Bots.', 'rose');
         return;
       }
 
       try {
-        const peer = new Peer(PEER_PREFIX + state.roomCode);
+        const peer = new Peer(PEER_PREFIX + state.roomCode, PEER_CONFIG);
         state.peer = peer;
 
-        peer.on('open', () => {
-          statusEl.textContent = '● Live — phones can join now!';
-          statusEl.className = 'mt-3 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1';
-          $('conn-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+        peer.on('open', (id) => {
+          console.log('[HerdMind Host] Peer open:', id);
+          setHostStatus(`● Live (${state.roomCode}) — phones can join now!`, 'emerald');
+        });
+
+        peer.on('disconnected', () => {
+          if (state.peer !== peer || peer.destroyed) return;
+          setHostStatus('Signal dropped — reconnecting...', 'amber');
+          setTimeout(() => {
+            if (state.peer === peer && !peer.destroyed && peer.disconnected) {
+              try { peer.reconnect(); } catch (_) {}
+            }
+          }, 1000);
         });
 
         peer.on('connection', (conn) => {
+          console.log('[HerdMind Host] Incoming connection from:', conn.peer);
           conn.on('data', (data) => handleHostIncomingData(conn, data));
+          conn.on('error', (err) => console.warn('[HerdMind Host] Conn error:', err));
           conn.on('close', () => {
             const p = state.players.find((pl) => pl.id === conn.peer);
             if (p) {
@@ -841,19 +886,22 @@
         });
 
         peer.on('error', (err) => {
-          if (err && err.type === 'unavailable-id') {
+          const et = err && err.type ? err.type : 'unknown';
+          console.warn('[HerdMind Host] Peer error:', et, err);
+          if (et === 'unavailable-id') {
             state.roomCode = generateRoomCode();
-            $('host-room-code').textContent = state.roomCode;
-            $('top-room-code').textContent = state.roomCode;
+            updateHostJoinDisplay();
             initHostPeer();
             return;
           }
-          statusEl.textContent = 'Room relay offline here — works on GitHub Pages! Try Demo Bots.';
-          statusEl.className = 'mt-3 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-3 py-1';
-          $('conn-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
+          if (et === 'network' || et === 'server-error' || et === 'socket-error' || et === 'socket-closed') {
+            setHostStatus(`Network issue (${et}) — tap Reconnect`, 'rose');
+            return;
+          }
+          setHostStatus(`Connection notice (${et}) — tap Reconnect or use Demo Bots`, 'amber');
         });
       } catch (e) {
-        statusEl.textContent = 'Live network blocked in preview — use Demo Bots to test!';
+        setHostStatus('Live network blocked here — use Demo Bots to test!', 'amber');
       }
     }
 
@@ -1463,31 +1511,50 @@
       state.roomCode = code;
       state.myName = name;
 
-      const peer = new Peer();
+      let settled = false;
+      function failJoin(message) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        btn.disabled = false;
+        btn.textContent = 'Join Room →';
+        errBox.textContent = message;
+        errBox.classList.remove('hidden');
+      }
+
+      const peer = new Peer(PEER_CONFIG);
       state.peer = peer;
 
       const timeout = setTimeout(() => {
         if (!state.hostConn || !state.hostConn.open) {
-          btn.disabled = false;
-          btn.textContent = 'Join Room →';
-          errBox.textContent = `Couldn't find room "${code}". Double-check the code on the host screen!`;
-          errBox.classList.remove('hidden');
+          failJoin(`Timed out connecting to room "${code}". Check that the host screen says "● Live", or try turning off VPN / switching both devices to Wi-Fi.`);
         }
-      }, 9000);
+      }, 18000);
 
-      peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+      peer.on('open', (myPeerId) => {
+        console.log('[HerdMind Player] Peer open:', myPeerId, '-> connecting to', PEER_PREFIX + code);
+        btn.textContent = 'Finding room...';
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
         state.hostConn = conn;
 
         conn.on('open', () => {
+          btn.textContent = 'Joining herd...';
           conn.send({ type: 'join', name: state.myName, avatar: state.myAvatar });
         });
 
         conn.on('data', (data) => {
-          clearTimeout(timeout);
-          btn.disabled = false;
-          btn.textContent = 'Join Room →';
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            btn.disabled = false;
+            btn.textContent = 'Join Room →';
+          }
           handlePlayerIncomingData(data);
+        });
+
+        conn.on('error', (err) => {
+          console.warn('[HerdMind Player] Conn error:', err);
+          failJoin(`Connection error joining "${code}". Please try again.`);
         });
 
         conn.on('close', () => {
@@ -1496,12 +1563,16 @@
         });
       });
 
-      peer.on('error', () => {
-        clearTimeout(timeout);
-        btn.disabled = false;
-        btn.textContent = 'Join Room →';
-        errBox.textContent = `Could not connect to room "${code}". Verify the code and try again!`;
-        errBox.classList.remove('hidden');
+      peer.on('error', (err) => {
+        const et = err && err.type ? err.type : 'unknown';
+        console.warn('[HerdMind Player] Peer error:', et, err);
+        if (et === 'peer-unavailable') {
+          failJoin(`Room "${code}" wasn't found on the server. Make sure the computer screen says "● Live (${code})" and click Reconnect on the computer if needed.`);
+        } else if (et === 'network' || et === 'server-error' || et === 'socket-error') {
+          failJoin(`Couldn't reach the room server (${et}). Check your phone's internet connection or try again.`);
+        } else {
+          failJoin(`Could not connect to room "${code}" (${et}). Verify the code and try again!`);
+        }
       });
     }
 
@@ -1628,6 +1699,11 @@
     $('btn-start-join').addEventListener('click', () => openPlayerJoinView(''));
     $('btn-join-back').addEventListener('click', () => switchView('view-landing'));
     $('btn-add-bot').addEventListener('click', addDemoBot);
+    $('btn-host-reconnect').addEventListener('click', () => {
+      ensureAudio();
+      initHostPeer();
+      showToast('Reconnecting room signal...', 'info');
+    });
 
     $('btn-copy-link').addEventListener('click', () => {
       const url = getJoinUrl(state.roomCode);
