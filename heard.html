@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Herd Mind — Party Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #FFF9EF;
+      --ink: #1F2937;
+      --meadow: #16A34A;
+      --meadow-dark: #15803D;
+      --pink-cow: #EC4899;
+      --pink-soft: #FDF2F8;
+      --sun: #F59E0B;
+      --sky: #0EA5E9;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--cream);
+      background-image:
+        radial-gradient(rgba(22, 163, 74, 0.08) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(236, 72, 153, 0.06) 1.5px, transparent 1.5px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: var(--ink);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    .card-pop {
+      background: #FFFFFF;
+      border: 3px solid #1F2937;
+      box-shadow: 0 6px 0 #1F2937;
+      border-radius: 1.5rem;
+    }
+    .card-pop-sm {
+      background: #FFFFFF;
+      border: 2.5px solid #1F2937;
+      box-shadow: 0 4px 0 #1F2937;
+      border-radius: 1.1rem;
+    }
+    .btn-pop {
+      border: 2.5px solid #1F2937;
+      box-shadow: 0 4px 0 #1F2937;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-pop:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #1F2937;
+    }
+    .btn-pop:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1F2937;
+    }
+    .btn-pop:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      65% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-bounce-in { animation: bounceIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    .animate-floaty { animation: floaty 3s ease-in-out infinite; }
+    @keyframes pulsePink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.45), 0 4px 0 #1F2937; }
+      50% { box-shadow: 0 0 0 10px rgba(236, 72, 153, 0), 0 4px 0 #1F2937; }
+    }
+    .pink-cow-glow { animation: pulsePink 2s infinite; }
+    .qr-wrap img, .qr-wrap canvas {
+      margin: 0 auto;
+      border-radius: 0.5rem;
+      display: block;
+    }
+    .herd-bar-fill {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="w-full px-4 py-3 flex items-center justify-between max-w-6xl mx-auto z-20">
+    <button id="btn-home-logo" class="flex items-center gap-2 font-display font-bold text-xl sm:text-2xl tracking-tight text-slate-900 hover:opacity-80 transition">
+      <span class="text-2xl sm:text-3xl leading-none">🐄</span>
+      <span>Herd <span class="text-pink-500">Mind</span></span>
+    </button>
+    <div class="flex items-center gap-2">
+      <div id="top-room-pill" class="hidden items-center gap-1.5 bg-white border-2 border-slate-900 rounded-full px-3 py-1 text-xs sm:text-sm font-bold shadow-[0_2px_0_#1F2937]">
+        <span class="w-2 h-2 rounded-full bg-emerald-500" id="conn-dot"></span>
+        <span class="text-slate-500 font-medium">ROOM</span>
+        <span id="top-room-code" class="tracking-widest text-slate-900 font-extrabold">----</span>
+      </div>
+      <button id="btn-mute" title="Toggle Sound" class="w-9 h-9 rounded-full bg-white border-2 border-slate-900 shadow-[0_2px_0_#1F2937] flex items-center justify-center text-base hover:bg-slate-50 active:translate-y-0.5 transition">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92vw] max-w-md"></div>
+
+  <!-- Main View Container -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 pb-8 pt-1 flex flex-col">
+
+    <!-- ==================== VIEW: LANDING ==================== -->
+    <section id="view-landing" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-8">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <div class="inline-flex items-center gap-2 bg-pink-100 border-2 border-slate-900 rounded-full px-4 py-1 text-xs sm:text-sm font-bold text-pink-700 mb-4 shadow-[0_2px_0_#1F2937]">
+          <span>Think like the herd</span> • <span>Don't get the Pink Cow!</span>
+        </div>
+        <h1 class="font-display text-5xl sm:text-7xl font-bold tracking-tight text-slate-900 leading-[1.02] mb-4">
+          Herd <span class="text-pink-500 inline-block animate-floaty">Mind</span>
+        </h1>
+        <p class="text-slate-600 text-base sm:text-lg font-medium max-w-xl mx-auto">
+          Host on this screen, join from every phone with a quick scan or room code, and try to match the majority answer!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-2xl mb-8">
+        <button id="btn-start-host" class="card-pop p-6 sm:p-8 text-left bg-emerald-50 hover:bg-emerald-100 transition btn-pop group">
+          <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform origin-left">🖥️</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Host on Computer</h2>
+          <p class="text-slate-600 text-sm sm:text-base">Open the big screen lobby, show the QR code, and reveal results for everyone.</p>
+          <span class="inline-flex items-center gap-1 mt-4 font-bold text-emerald-700 text-sm">Create Room →</span>
+        </button>
+
+        <button id="btn-start-join" class="card-pop p-6 sm:p-8 text-left bg-pink-50 hover:bg-pink-100 transition btn-pop group">
+          <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform origin-left">📱</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Join on Phone</h2>
+          <p class="text-slate-600 text-sm sm:text-base">Enter the 4-letter room code from the main screen and submit your answers.</p>
+          <span class="inline-flex items-center gap-1 mt-4 font-bold text-pink-700 text-sm">Enter Code →</span>
+        </button>
+      </div>
+
+      <div class="w-full max-w-2xl bg-white/80 border-2 border-slate-900/15 rounded-2xl p-4 sm:p-5 text-sm text-slate-600">
+        <div class="font-bold text-slate-800 mb-2 flex items-center gap-2"><span>📖</span> How to Play</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><span class="font-bold text-emerald-700">1. Match the majority:</span> Answer the prompt. If your answer is in the biggest group (2+ players), earn <strong>+1 point</strong>.</div>
+          <div><span class="font-bold text-pink-600">2. Avoid the Pink Cow:</span> If you're the <em>only</em> odd-one-out, you get the Pink Cow and can't win until someone else takes it!</div>
+          <div><span class="font-bold text-amber-600">3. First to target wins:</span> Reach the winning score (default 8) while Pink-Cow-free to take the crown!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HOST LOBBY ==================== -->
+    <section id="view-host-lobby" class="hidden flex-1 flex flex-col gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Join Info Card -->
+        <div class="lg:col-span-5 card-pop p-5 sm:p-6 flex flex-col items-center text-center bg-white">
+          <div class="text-xs font-extrabold tracking-widest uppercase text-slate-400 mb-1">Join on your phone</div>
+          <div id="host-room-code" class="font-display text-5xl sm:text-6xl font-bold tracking-[0.18em] text-slate-900 bg-amber-100 border-3 border-slate-900 rounded-2xl px-6 py-2 mb-3 select-all">
+            ----
+          </div>
+          <div class="bg-white border-2 border-slate-200 rounded-2xl p-3 mb-3 qr-wrap min-h-[168px] flex items-center justify-center">
+            <div id="host-qr"></div>
+          </div>
+          <p class="text-xs text-slate-500 max-w-xs mb-3 break-all" id="host-join-url">Generating room link...</p>
+          <div class="flex flex-wrap justify-center gap-2 w-full">
+            <button id="btn-copy-link" class="btn-pop bg-sky-100 hover:bg-sky-200 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl">
+              📋 Copy Join Link
+            </button>
+            <button id="btn-add-bot" class="btn-pop bg-amber-100 hover:bg-amber-200 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl" title="Add a simulated player so you can test alone">
+              🤖 Add Demo Bot
+            </button>
+          </div>
+          <div id="host-conn-status" class="mt-3 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+            Connecting to room network...
+          </div>
+        </div>
+
+        <!-- Players & Settings Card -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <div class="card-pop p-5 sm:p-6 bg-white flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
+                <span>The Herd</span>
+                <span id="lobby-player-count" class="text-sm font-sans font-extrabold bg-slate-900 text-white px-2.5 py-0.5 rounded-full">0</span>
+              </h2>
+              <button id="btn-open-questions" class="btn-pop bg-purple-100 hover:bg-purple-200 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+                ✏️ Custom Questions (<span id="custom-q-count">0</span>)
+              </button>
+            </div>
+
+            <div id="lobby-players-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 content-start min-h-[140px]">
+              <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+                <span class="text-3xl mb-1">👀</span>
+                <span class="font-medium text-sm">Waiting for players to scan or enter the code...</span>
+                <span class="text-xs mt-1">Need to test solo? Click <strong>Add Demo Bot</strong>!</span>
+              </div>
+            </div>
+
+            <!-- Settings Row -->
+            <div class="mt-5 pt-4 border-t-2 border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-center justify-between bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2">
+                <label for="setting-target-score" class="text-xs sm:text-sm font-bold text-slate-700">🏆 Points to Win</label>
+                <select id="setting-target-score" class="font-bold text-sm bg-white border-2 border-slate-900 rounded-lg px-2 py-1">
+                  <option value="5">5 pts</option>
+                  <option value="8" selected>8 pts</option>
+                  <option value="10">10 pts</option>
+                  <option value="12">12 pts</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2">
+                <label for="setting-timer" class="text-xs sm:text-sm font-bold text-slate-700">⏱️ Round Timer</label>
+                <select id="setting-timer" class="font-bold text-sm bg-white border-2 border-slate-900 rounded-lg px-2 py-1">
+                  <option value="0">Off</option>
+                  <option value="30">30 sec</option>
+                  <option value="45" selected>45 sec</option>
+                  <option value="60">60 sec</option>
+                  <option value="90">90 sec</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-col sm:flex-row gap-3">
+              <button id="btn-host-start-game" disabled class="flex-1 btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl sm:text-2xl py-3.5 rounded-2xl">
+                Start Game (Need 3+ Players)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HOST QUESTION ROUND ==================== -->
+    <section id="view-host-question" class="hidden flex-1 flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="bg-slate-900 text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">
+            Round <span id="host-round-num">1</span>
+          </span>
+          <span class="bg-white border-2 border-slate-900 font-bold text-xs px-3 py-1 rounded-full">
+            Target: <span id="host-target-display">8</span> pts
+          </span>
+          <span id="host-pink-cow-banner" class="hidden bg-pink-100 border-2 border-pink-500 text-pink-700 font-bold text-xs px-3 py-1 rounded-full">
+            🐄 Pink Cow: <span id="host-pink-cow-name"></span>
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="host-timer-box" class="hidden items-center gap-1.5 bg-amber-100 border-2 border-slate-900 rounded-full px-3.5 py-1 font-display font-bold text-lg">
+            <span>⏱️</span> <span id="host-timer-val">45</span>s
+          </div>
+          <button id="btn-skip-question" class="btn-pop bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+            🔄 Swap Question
+          </button>
+        </div>
+      </div>
+
+      <!-- Prompt Card -->
+      <div class="card-pop p-7 sm:p-12 bg-white text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-2 bg-slate-100" id="host-timer-bar-wrap">
+          <div id="host-timer-bar" class="h-full bg-emerald-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+        </div>
+        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-pink-500 mb-3">What will the herd say?</div>
+        <h2 id="host-question-text" class="font-display text-3xl sm:text-5xl font-bold text-slate-900 leading-tight max-w-4xl mx-auto">
+          Loading question...
+        </h2>
+        <div class="mt-6 inline-flex items-center gap-2 bg-slate-100 border-2 border-slate-200 rounded-full px-4 py-1.5 text-sm font-bold text-slate-700">
+          <span id="host-answered-count">0</span> / <span id="host-total-players">0</span> locked in
+        </div>
+      </div>
+
+      <!-- Player Lock-In Status Grid -->
+      <div id="host-status-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+
+      <!-- Reveal Controls -->
+      <div class="mt-auto pt-2 flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-reveal-answers" class="btn-pop bg-pink-500 hover:bg-pink-400 text-white font-display font-bold text-xl sm:text-2xl px-8 py-3.5 rounded-2xl">
+          Reveal Answers! 🎉
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HOST REVEAL ==================== -->
+    <section id="view-host-reveal" class="hidden flex-1 flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="bg-slate-900 text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">
+          Round <span id="reveal-round-num">1</span> Results
+        </span>
+        <span class="text-xs sm:text-sm font-semibold text-slate-600 bg-white/80 border border-slate-300 rounded-full px-3 py-1">
+          💡 Tip: Click two answer cards to merge similar spellings before awarding points!
+        </span>
+      </div>
+
+      <div class="card-pop p-5 sm:p-6 bg-white text-center">
+        <div class="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-400 mb-1">Question</div>
+        <h2 id="reveal-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-900"></h2>
+        <div id="reveal-outcome-banner" class="mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900"></div>
+      </div>
+
+      <!-- Merge Helper Banner -->
+      <div id="merge-banner" class="hidden bg-sky-100 border-2 border-slate-900 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="text-sm font-bold text-sky-900">
+          Merging <span id="merge-source-label" class="underline"></span> — click another group to combine them!
+        </div>
+        <button id="btn-cancel-merge" class="btn-pop bg-white text-xs font-bold px-3 py-1 rounded-lg">Cancel</button>
+      </div>
+
+      <!-- Answer Groups -->
+      <div id="reveal-groups-container" class="flex flex-col gap-3"></div>
+
+      <!-- Mini Live Scoreboard -->
+      <div class="card-pop-sm p-4 bg-white/90">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Current Standings</div>
+        <div id="reveal-scoreboard" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button id="btn-apply-and-next" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl sm:text-2xl px-8 py-3.5 rounded-2xl">
+          Award Points & Next Round →
+        </button>
+        <button id="btn-end-game-early" class="btn-pop bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm px-4 py-3 rounded-2xl">
+          End Game
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HOST WINNER ==================== -->
+    <section id="view-host-winner" class="hidden flex-1 flex flex-col items-center justify-center gap-6 py-4">
+      <div class="card-pop p-7 sm:p-10 bg-gradient-to-b from-amber-50 to-white text-center max-w-2xl w-full">
+        <div class="text-6xl sm:text-7xl mb-2 animate-bounce-in">👑</div>
+        <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-600 mb-1">Supreme Herd Thinker</div>
+        <h2 id="winner-name" class="font-display text-4xl sm:text-6xl font-bold text-slate-900 mb-2">Winner!</h2>
+        <p id="winner-subtitle" class="text-slate-600 font-medium text-base sm:text-lg mb-6"></p>
+
+        <div id="final-leaderboard" class="flex flex-col gap-2 text-left max-w-md mx-auto mb-7"></div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="btn-play-again" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl px-7 py-3 rounded-2xl">
+            Play Again 🔄
+          </button>
+          <button id="btn-back-lobby" class="btn-pop bg-white hover:bg-slate-100 text-slate-900 font-display font-bold text-xl px-7 py-3 rounded-2xl">
+            Back to Lobby
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYER JOIN ==================== -->
+    <section id="view-player-join" class="hidden flex-1 flex flex-col items-center justify-center py-4">
+      <div class="card-pop p-6 sm:p-8 bg-white w-full max-w-md">
+        <h2 class="font-display text-3xl font-bold text-slate-900 text-center mb-1">Join the Herd</h2>
+        <p class="text-slate-500 text-sm text-center mb-5">Enter the 4-letter code shown on the computer screen.</p>
+
+        <form id="form-join" class="flex flex-col gap-4">
+          <div>
+            <label for="input-room-code" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Room Code</label>
+            <input id="input-room-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"
+              class="w-full text-center font-display font-bold text-3xl tracking-[0.25em] uppercase bg-amber-50 border-3 border-slate-900 rounded-2xl py-3 focus:outline-none focus:ring-4 focus:ring-pink-200" />
+          </div>
+          <div>
+            <label for="input-player-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Your Name</label>
+            <input id="input-player-name" type="text" maxlength="16" autocomplete="nickname" placeholder="e.g. Alex"
+              class="w-full font-bold text-lg bg-slate-50 border-3 border-slate-900 rounded-2xl px-4 py-3 focus:outline-none focus:ring-4 focus:ring-pink-200" />
+          </div>
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Pick your avatar</div>
+            <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
+          </div>
+
+          <div id="join-error" class="hidden text-sm font-bold text-rose-700 bg-rose-50 border-2 border-rose-300 rounded-xl px-3 py-2 text-center"></div>
+
+          <button id="btn-join-submit" type="submit" class="btn-pop bg-pink-500 hover:bg-pink-400 text-white font-display font-bold text-xl py-3.5 rounded-2xl mt-1">
+            Join Room →
+          </button>
+          <button id="btn-join-back" type="button" class="text-sm font-bold text-slate-500 hover:text-slate-800 py-1">
+            ← Back to Home
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYER GAME ==================== -->
+    <section id="view-player-game" class="hidden flex-1 flex flex-col max-w-md mx-auto w-full gap-4 py-2">
+      <!-- Player HUD -->
+      <div class="card-pop-sm px-4 py-2.5 bg-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="p-hud-avatar" class="text-2xl">🐮</span>
+          <span id="p-hud-name" class="font-bold text-slate-900 truncate">Player</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="p-hud-pink-cow" class="hidden text-xs font-extrabold bg-pink-100 border border-pink-500 text-pink-700 px-2 py-0.5 rounded-full">🐄 PINK COW</span>
+          <span class="font-display font-bold text-base bg-emerald-100 border-2 border-slate-900 px-2.5 py-0.5 rounded-full">
+            <span id="p-hud-score">0</span> pts
+          </span>
+        </div>
+      </div>
+
+      <!-- Phase: Waiting in Lobby -->
+      <div id="p-phase-lobby" class="card-pop p-8 bg-white text-center flex-1 flex flex-col items-center justify-center">
+        <div class="text-6xl mb-3 animate-floaty">🎉</div>
+        <h2 class="font-display text-3xl font-bold text-slate-900 mb-2">You're in!</h2>
+        <p class="text-slate-500 text-sm mb-4">Look up at the big screen and wait for the host to start the game.</p>
+        <div class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1">
+          <span id="p-lobby-count">1</span> player(s) in the herd
+        </div>
+      </div>
+
+      <!-- Phase: Answering Question -->
+      <div id="p-phase-question" class="hidden card-pop p-6 bg-white flex-1 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-pink-500">Round <span id="p-round-num">1</span></span>
+            <span id="p-timer-pill" class="hidden text-xs font-extrabold bg-amber-100 border border-slate-900 px-2.5 py-0.5 rounded-full">⏱️ <span id="p-timer-val">45</span>s</span>
+          </div>
+          <h2 id="p-question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-snug mb-5"></h2>
+
+          <form id="form-answer" class="flex flex-col gap-3">
+            <label for="input-answer" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Your Answer (think like everyone else!)</label>
+            <input id="input-answer" type="text" maxlength="60" autocomplete="off" placeholder="Type your answer..."
+              class="w-full font-bold text-xl bg-amber-50 border-3 border-slate-900 rounded-2xl px-4 py-3.5 focus:outline-none focus:ring-4 focus:ring-emerald-200" />
+            <button type="submit" id="btn-submit-answer" class="btn-pop bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-xl py-3.5 rounded-2xl">
+              Lock In Answer ✓
+            </button>
+          </form>
+        </div>
+
+        <div id="p-locked-banner" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center">
+          <div class="text-xs font-extrabold uppercase text-emerald-700 mb-1">Locked In!</div>
+          <div id="p-locked-answer-text" class="font-display font-bold text-xl text-slate-900 mb-2"></div>
+          <p class="text-xs text-slate-600 mb-2">You can still change it until the host reveals!</p>
+          <button id="btn-edit-answer" type="button" class="btn-pop bg-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            Edit Answer
+          </button>
+        </div>
+      </div>
+
+      <!-- Phase: Reveal Result -->
+      <div id="p-phase-reveal" class="hidden card-pop p-7 bg-white text-center flex-1 flex flex-col items-center justify-center gap-3">
+        <div id="p-reveal-emoji" class="text-6xl">🐄</div>
+        <h2 id="p-reveal-title" class="font-display text-3xl font-bold text-slate-900">Eyes on the main screen!</h2>
+        <p id="p-reveal-desc" class="text-slate-600 text-sm max-w-xs"></p>
+        <div id="p-reveal-my-answer" class="bg-slate-100 border-2 border-slate-200 rounded-xl px-4 py-2 font-bold text-slate-800 text-sm"></div>
+      </div>
+
+      <!-- Phase: Winner -->
+      <div id="p-phase-winner" class="hidden card-pop p-7 bg-amber-50 text-center flex-1 flex flex-col items-center justify-center gap-3">
+        <div class="text-6xl">🏆</div>
+        <h2 id="p-winner-title" class="font-display text-3xl font-bold text-slate-900">Game Over!</h2>
+        <p id="p-winner-desc" class="text-slate-600 text-sm"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Questions Modal -->
+  <div id="modal-questions" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="card-pop bg-white w-full max-w-lg p-6 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-2xl font-bold text-slate-900">Custom Questions</h3>
+        <button id="btn-close-questions" class="w-8 h-8 rounded-full border-2 border-slate-900 font-bold hover:bg-slate-100">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">Add your own inside jokes or group prompts. Custom questions appear first in the deck!</p>
+      <form id="form-custom-q" class="flex gap-2 mb-4">
+        <input id="input-custom-q" type="text" maxlength="120" placeholder="e.g. Best fast food fries?"
+          class="flex-1 bg-slate-50 border-2 border-slate-900 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-300" />
+        <button type="submit" class="btn-pop bg-purple-500 text-white font-bold text-sm px-4 py-2 rounded-xl">Add</button>
+      </form>
+      <div id="custom-q-list" class="flex-1 overflow-y-auto flex flex-col gap-2 min-h-[80px] max-h-[260px]"></div>
+      <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-xs text-slate-500">Built-in deck: <strong id="builtin-q-count">0</strong> prompts</span>
+        <button id="btn-done-questions" class="btn-pop bg-slate-900 text-white font-bold text-sm px-5 py-2 rounded-xl">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & QUESTION BANK
+    // =========================================================================
+    const AVATARS = ['🐮', '🐷', '🐔', '🐑', '🐴', '🦆', '🐶', '🐱', '🦊', '🐸', '🐼', '🦁', '🐙', '🦄', '🦖', '🍕', '🌮', '🚀'];
+    const BOT_NAMES = ['Barnaby', 'Daisy', 'Clover', 'Milo', 'Waffles', 'Pepper', 'Biscuit', 'Nugget'];
+    const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const PEER_PREFIX = 'herdmind-v1-';
+
+    const BUILTIN_QUESTIONS = [
+      "What is the best pizza topping?",
+      "Name a breakfast food.",
+      "What is the best ice cream flavor?",
+      "Name a country people love to visit on vacation.",
+      "What is the most annoying household chore?",
+      "Name a superhero.",
+      "What is a classic movie snack?",
+      "Name a pet besides a dog or cat.",
+      "What is the best fruit?",
+      "Name something you always lose.",
+      "What is the best fast food restaurant?",
+      "Name a board game.",
+      "What is a popular hot drink?",
+      "Name a summer outdoor activity.",
+      "What is the best color for a car?",
+      "Name a musical instrument.",
+      "What is a food that tastes better cold?",
+      "Name something you bring to the beach.",
+      "What is the best day of the week?",
+      "Name a Disney movie.",
+      "What is something people do right before bed?",
+      "Name a type of cheese.",
+      "What is the best chocolate bar?",
+      "Name a sport played with a ball.",
+      "What is a classic Halloween costume?",
+      "Name something found in every kitchen drawer.",
+      "What is the best seasoning or sauce for fries?",
+      "Name a zoo animal.",
+      "What is a common New Year's resolution?",
+      "Name something you do when you're stuck in traffic.",
+      "What is the best pasta shape?",
+      "Name a streaming service.",
+      "What is something you forget to pack for a trip?",
+      "Name a flower.",
+      "What is the best cartoon of all time?",
+      "Name something that smells amazing.",
+      "What is the best type of soup?",
+      "Name a famous city.",
+      "What is a bad first date location?",
+      "Name a vegetable kids usually hate.",
+      "What is the best cereal?",
+      "Name something you spend too much money on.",
+      "What is the best chip flavor?",
+      "Name a job kids dream of having.",
+      "What is a word people use too often?",
+      "Name something you keep in your car glovebox.",
+      "What is the best taco filling?",
+      "Name a holiday.",
+      "What is the worst weather condition?",
+      "Name an animal that is scary in real life.",
+      "What is the best coffee shop order?",
+      "Name a childhood playground game.",
+      "What is something people always lie about?",
+      "Name a dessert that's NOT cake or ice cream.",
+      "What is the best superpower to have in daily life?"
+    ];
+
+    // =========================================================================
+    // SOUND EFFECTS (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function ensureAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.12, delay = 0) {
+      if (isMuted) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(gainVal, audioCtx.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+      } catch (_) {}
+    }
+
+    const SFX = {
+      join: () => { playTone(523.25, 0.1, 'triangle', 0.12, 0); playTone(659.25, 0.14, 'triangle', 0.12, 0.08); },
+      lock: () => { playTone(440, 0.08, 'sine', 0.1, 0); playTone(587.33, 0.12, 'sine', 0.1, 0.07); },
+      reveal: () => { playTone(392, 0.12, 'triangle', 0.12, 0); playTone(523.25, 0.12, 'triangle', 0.12, 0.1); playTone(659.25, 0.25, 'triangle', 0.14, 0.2); },
+      cow: () => { playTone(210, 0.22, 'sawtooth', 0.06, 0); playTone(165, 0.35, 'sawtooth', 0.06, 0.18); },
+      win: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.25, 'triangle', 0.13, i * 0.11)); }
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      role: null, // 'host' | 'player'
+      roomCode: '',
+      peer: null,
+      connections: {}, // host: { peerId: DataConnection }
+      hostConn: null,  // player: DataConnection
+
+      // Host game state
+      players: [], // { id, name, avatar, score, hasPinkCow, isBot, connected, answer, locked }
+      customQuestions: [],
+      questionDeck: [],
+      currentQuestion: '',
+      round: 0,
+      targetScore: 8,
+      timerSeconds: 45,
+      timerRemaining: 0,
+      timerInterval: null,
+      phase: 'landing', // lobby | question | reveal | winner
+      revealGroups: [], // { id, label, normalized, playerIds, answersRaw: [] }
+      mergeSourceId: null,
+      lastPinkCowId: null,
+      winnerId: null,
+
+      // Player local state
+      myId: '',
+      myName: '',
+      myAvatar: AVATARS[0],
+      myScore: 0,
+      myHasPinkCow: false,
+      myLockedAnswer: ''
+    };
+
+    try {
+      const savedQ = localStorage.getItem('herdmind_custom_q');
+      if (savedQ) state.customQuestions = JSON.parse(savedQ) || [];
+    } catch (_) {}
+
+    // =========================================================================
+    // UTILS
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, tone = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        pink: 'bg-pink-500 text-white',
+        warn: 'bg-amber-500 text-slate-900',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[tone] || colors.info} font-bold text-sm px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_3px_0_#1F2937] text-center animate-bounce-in`;
+      el.textContent = msg;
+      $('toast-container').appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s, transform 0.25s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function generateRoomCode() {
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+      }
+      return code;
+    }
+
+    function normalizeAnswer(str) {
+      return (str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/^(a|an|the)\s+/i, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function switchView(viewId) {
+      ['view-landing', 'view-host-lobby', 'view-host-question', 'view-host-reveal', 'view-host-winner', 'view-player-join', 'view-player-game'].forEach((id) => {
+        $(id).classList.toggle('hidden', id !== viewId);
+      });
+      const showPill = (viewId !== 'view-landing' && viewId !== 'view-player-join' && state.roomCode);
+      $('top-room-pill').classList.toggle('hidden', !showPill);
+      $('top-room-pill').classList.toggle('flex', showPill);
+      if (showPill) $('top-room-code').textContent = state.roomCode;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuestionDeck() {
+      const custom = state.customQuestions.filter(Boolean);
+      const builtins = shuffle(BUILTIN_QUESTIONS);
+      state.questionDeck = [...shuffle(custom), ...builtins];
+    }
+
+    function popNextQuestion() {
+      if (state.questionDeck.length === 0) buildQuestionDeck();
+      return state.questionDeck.pop();
+    }
+
+    function clearHostTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function getJoinUrl(code) {
+      try {
+        const base = window.location.href.split('?')[0].split('#')[0];
+        return `${base}?room=${encodeURIComponent(code)}`;
+      } catch (_) {
+        return `?room=${code}`;
+      }
+    }
+
+    function broadcast(msg) {
+      Object.values(state.connections).forEach((conn) => {
+        try {
+          if (conn && conn.open) conn.send(msg);
+        } catch (_) {}
+      });
+    }
+
+    function sendToPlayer(playerId, msg) {
+      const conn = state.connections[playerId];
+      try {
+        if (conn && conn.open) conn.send(msg);
+      } catch (_) {}
+    }
+
+    function syncAllPlayersState() {
+      state.players.forEach((p) => {
+        if (p.isBot) return;
+        sendToPlayer(p.id, {
+          type: 'state_sync',
+          phase: state.phase,
+          round: state.round,
+          question: state.currentQuestion,
+          playerCount: state.players.length,
+          score: p.score,
+          hasPinkCow: p.hasPinkCow,
+          timer: state.timerRemaining,
+          timerTotal: state.timerSeconds
+        });
+      });
+    }
+
+    // =========================================================================
+    // HOST LOGIC
+    // =========================================================================
+    function startHostMode() {
+      ensureAudio();
+      state.role = 'host';
+      state.roomCode = generateRoomCode();
+      state.players = [];
+      state.round = 0;
+      state.phase = 'lobby';
+      state.lastPinkCowId = null;
+      state.winnerId = null;
+      buildQuestionDeck();
+
+      $('host-room-code').textContent = state.roomCode;
+      const joinUrl = getJoinUrl(state.roomCode);
+      $('host-join-url').textContent = joinUrl;
+
+      // Generate QR code
+      const qrEl = $('host-qr');
+      qrEl.innerHTML = '';
+      try {
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrEl, {
+            text: joinUrl,
+            width: 152,
+            height: 152,
+            colorDark: '#1F2937',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          qrEl.innerHTML = '<div class="text-xs text-slate-400 p-4">QR unavailable offline.<br/>Share the code above!</div>';
+        }
+      } catch (_) {
+        qrEl.innerHTML = '<div class="text-xs text-slate-400 p-4">Use room code above!</div>';
+      }
+
+      switchView('view-host-lobby');
+      renderLobby();
+      initHostPeer();
+    }
+
+    function initHostPeer() {
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (_) {}
+        state.peer = null;
+      }
+      state.connections = {};
+      const statusEl = $('host-conn-status');
+      statusEl.textContent = 'Connecting to room network...';
+      statusEl.className = 'mt-3 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1';
+      $('conn-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
+
+      if (typeof Peer === 'undefined') {
+        statusEl.textContent = 'Peer network unavailable — Demo Bot mode ready!';
+        statusEl.className = 'mt-3 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-3 py-1';
+        return;
+      }
+
+      try {
+        const peer = new Peer(PEER_PREFIX + state.roomCode);
+        state.peer = peer;
+
+        peer.on('open', () => {
+          statusEl.textContent = '● Live — phones can join now!';
+          statusEl.className = 'mt-3 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1';
+          $('conn-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => handleHostIncomingData(conn, data));
+          conn.on('close', () => {
+            const p = state.players.find((pl) => pl.id === conn.peer);
+            if (p) {
+              p.connected = false;
+              showToast(`${p.name} disconnected`, 'warn');
+              if (state.phase === 'lobby') renderLobby();
+              if (state.phase === 'question') renderHostQuestionGrid();
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            state.roomCode = generateRoomCode();
+            $('host-room-code').textContent = state.roomCode;
+            $('top-room-code').textContent = state.roomCode;
+            initHostPeer();
+            return;
+          }
+          statusEl.textContent = 'Room relay offline here — works on GitHub Pages! Try Demo Bots.';
+          statusEl.className = 'mt-3 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-3 py-1';
+          $('conn-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
+        });
+      } catch (e) {
+        statusEl.textContent = 'Live network blocked in preview — use Demo Bots to test!';
+      }
+    }
+
+    function handleHostIncomingData(conn, data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'join') {
+        const cleanName = (data.name || 'Player').trim().slice(0, 16) || 'Player';
+        const avatar = AVATARS.includes(data.avatar) ? data.avatar : AVATARS[0];
+        let existing = state.players.find((p) => p.id === conn.peer);
+        if (!existing) {
+          existing = {
+            id: conn.peer,
+            name: cleanName,
+            avatar,
+            score: 0,
+            hasPinkCow: false,
+            isBot: false,
+            connected: true,
+            answer: '',
+            locked: false
+          };
+          state.players.push(existing);
+          SFX.join();
+          showToast(`${avatar} ${cleanName} joined the herd!`, 'success');
+        } else {
+          existing.name = cleanName;
+          existing.avatar = avatar;
+          existing.connected = true;
+        }
+        state.connections[conn.peer] = conn;
+        conn.send({
+          type: 'joined_ok',
+          playerId: existing.id,
+          name: existing.name,
+          avatar: existing.avatar,
+          score: existing.score,
+          hasPinkCow: existing.hasPinkCow,
+          phase: state.phase,
+          round: state.round,
+          question: state.currentQuestion,
+          playerCount: state.players.length
+        });
+        syncAllPlayersState();
+        if (state.phase === 'lobby') renderLobby();
+        if (state.phase === 'question') renderHostQuestionGrid();
+      }
+
+      if (data.type === 'submit_answer' && state.phase === 'question') {
+        const p = state.players.find((pl) => pl.id === conn.peer);
+        if (!p) return;
+        const ans = (data.answer || '').trim().slice(0, 60);
+        if (!ans) return;
+        p.answer = ans;
+        p.locked = true;
+        SFX.lock();
+        renderHostQuestionGrid();
+        checkAutoRevealReady();
+      }
+    }
+
+    function addDemoBot() {
+      ensureAudio();
+      const usedNames = new Set(state.players.map((p) => p.name));
+      const baseName = BOT_NAMES.find((n) => !usedNames.has(n)) || `Bot ${state.players.length + 1}`;
+      const avatar = AVATARS[(state.players.length + 2) % AVATARS.length];
+      state.players.push({
+        id: 'bot-' + Math.random().toString(36).slice(2, 8),
+        name: baseName,
+        avatar,
+        score: 0,
+        hasPinkCow: false,
+        isBot: true,
+        connected: true,
+        answer: '',
+        locked: false
+      });
+      SFX.join();
+      renderLobby();
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter((p) => p.id !== id);
+      delete state.connections[id];
+      renderLobby();
+    }
+
+    function renderLobby() {
+      const grid = $('lobby-players-grid');
+      $('lobby-player-count').textContent = state.players.length;
+      if (state.players.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+            <span class="text-3xl mb-1">👀</span>
+            <span class="font-medium text-sm">Waiting for players to scan or enter the code...</span>
+            <span class="text-xs mt-1">Need to test solo? Click <strong>Add Demo Bot</strong>!</span>
+          </div>`;
+      } else {
+        grid.innerHTML = state.players.map((p) => `
+          <div class="card-pop-sm p-3 bg-white flex items-center justify-between gap-2 animate-bounce-in">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-2xl leading-none">${p.avatar}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] font-semibold ${p.isBot ? 'text-amber-600' : (p.connected ? 'text-emerald-600' : 'text-rose-500')}">
+                  ${p.isBot ? 'Demo Bot' : (p.connected ? 'Connected' : 'Offline')}
+                </div>
+              </div>
+            </div>
+            <button onclick="removePlayer('${p.id}')" title="Remove player" class="text-slate-400 hover:text-rose-500 text-xs font-bold px-1.5 py-1">✕</button>
+          </div>
+        `).join('');
+      }
+
+      const startBtn = $('btn-host-start-game');
+      const canStart = state.players.length >= 2;
+      startBtn.disabled = !canStart;
+      if (state.players.length === 0) startBtn.textContent = 'Start Game (Need 2+ Players)';
+      else if (state.players.length === 1) startBtn.textContent = 'Start Game (Need 1 More Player)';
+      else if (state.players.length === 2) startBtn.textContent = 'Start Game (2 Players — 3+ Best!)';
+      else startBtn.textContent = `Start Game with ${state.players.length} Players! 🚀`;
+
+      $('custom-q-count').textContent = state.customQuestions.length;
+      $('builtin-q-count').textContent = BUILTIN_QUESTIONS.length;
+    }
+
+    function startNewRound() {
+      clearHostTimer();
+      state.targetScore = parseInt($('setting-target-score').value, 10) || 8;
+      state.timerSeconds = parseInt($('setting-timer').value, 10) || 0;
+      state.round += 1;
+      state.currentQuestion = popNextQuestion();
+      state.phase = 'question';
+      state.mergeSourceId = null;
+      state.players.forEach((p) => { p.answer = ''; p.locked = false; });
+
+      $('host-round-num').textContent = state.round;
+      $('host-target-display').textContent = state.targetScore;
+      $('host-question-text').textContent = state.currentQuestion;
+
+      const cowOwner = state.players.find((p) => p.hasPinkCow);
+      $('host-pink-cow-banner').classList.toggle('hidden', !cowOwner);
+      if (cowOwner) $('host-pink-cow-name').textContent = cowOwner.name;
+
+      // Timer setup
+      if (state.timerSeconds > 0) {
+        state.timerRemaining = state.timerSeconds;
+        $('host-timer-box').classList.remove('hidden');
+        $('host-timer-box').classList.add('flex');
+        $('host-timer-bar-wrap').classList.remove('hidden');
+        $('host-timer-val').textContent = state.timerRemaining;
+        $('host-timer-bar').style.width = '100%';
+        $('host-timer-bar').className = 'h-full bg-emerald-500 transition-all duration-1000 ease-linear';
+        state.timerInterval = setInterval(() => {
+          state.timerRemaining -= 1;
+          $('host-timer-val').textContent = Math.max(0, state.timerRemaining);
+          const pct = Math.max(0, (state.timerRemaining / state.timerSeconds) * 100);
+          $('host-timer-bar').style.width = pct + '%';
+          if (state.timerRemaining <= 10) {
+            $('host-timer-bar').className = 'h-full bg-rose-500 transition-all duration-1000 ease-linear';
+          }
+          broadcast({ type: 'timer_tick', remaining: Math.max(0, state.timerRemaining) });
+          if (state.timerRemaining <= 0) {
+            clearHostTimer();
+            revealAnswers();
+          }
+        }, 1000);
+      } else {
+        state.timerRemaining = 0;
+        $('host-timer-box').classList.add('hidden');
+        $('host-timer-box').classList.remove('flex');
+        $('host-timer-bar-wrap').classList.add('hidden');
+      }
+
+      switchView('view-host-question');
+      renderHostQuestionGrid();
+      syncAllPlayersState();
+      scheduleBotAnswers();
+    }
+
+    function scheduleBotAnswers() {
+      const bots = state.players.filter((p) => p.isBot);
+      if (!bots.length) return;
+      const samplePools = {
+        pizza: ['Pepperoni', 'Pepperoni', 'Cheese', 'Mushroom'],
+        breakfast: ['Pancakes', 'Eggs', 'Eggs', 'Bacon'],
+        'ice cream': ['Chocolate', 'Vanilla', 'Vanilla', 'Strawberry'],
+        default: ['Apple', 'Apple', 'Banana', 'Tacos', 'Coffee', 'Blue']
+      };
+      const qLower = state.currentQuestion.toLowerCase();
+      let pool = samplePools.default;
+      for (const [key, vals] of Object.entries(samplePools)) {
+        if (key !== 'default' && qLower.includes(key)) { pool = vals; break; }
+      }
+      // Make bots mostly agree with 1 likely outlier so reveal looks awesome
+      const majorityChoice = pool[0];
+      const altChoices = ['Pineapple', 'Waffles', 'Green', 'Mystery', 'Socks', 'Sushi'];
+      bots.forEach((bot, idx) => {
+        const delay = 1100 + idx * 750 + Math.random() * 600;
+        setTimeout(() => {
+          if (state.phase !== 'question') return;
+          const p = state.players.find((pl) => pl.id === bot.id);
+          if (!p || p.locked) return;
+          p.answer = (idx === bots.length - 1 && Math.random() > 0.35)
+            ? altChoices[Math.floor(Math.random() * altChoices.length)]
+            : (Math.random() > 0.25 ? majorityChoice : pool[1 % pool.length]);
+          p.locked = true;
+          SFX.lock();
+          renderHostQuestionGrid();
+          checkAutoRevealReady();
+        }, delay);
+      });
+    }
+
+    function checkAutoRevealReady() {
+      const activePlayers = state.players.filter((p) => p.connected || p.isBot);
+      const lockedCount = activePlayers.filter((p) => p.locked).length;
+      if (activePlayers.length > 0 && lockedCount === activePlayers.length) {
+        showToast('Everyone is locked in! Click Reveal Answers!', 'pink');
+      }
+    }
+
+    function renderHostQuestionGrid() {
+      const total = state.players.length;
+      const locked = state.players.filter((p) => p.locked).length;
+      $('host-answered-count').textContent = locked;
+      $('host-total-players').textContent = total;
+      $('host-status-grid').innerHTML = state.players.map((p) => `
+        <div class="card-pop-sm p-3 flex items-center justify-between gap-2 transition-colors ${p.locked ? 'bg-emerald-100 border-emerald-700' : 'bg-white'}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-2xl">${p.avatar}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] font-bold text-slate-500">${p.score} pts ${p.hasPinkCow ? '• 🐄' : ''}</div>
+            </div>
+          </div>
+          <span class="text-lg shrink-0">${p.locked ? '✅' : '💭'}</span>
+        </div>
+      `).join('');
+    }
+
+    function swapQuestion() {
+      state.currentQuestion = popNextQuestion();
+      state.players.forEach((p) => { p.answer = ''; p.locked = false; });
+      $('host-question-text').textContent = state.currentQuestion;
+      renderHostQuestionGrid();
+      syncAllPlayersState();
+      scheduleBotAnswers();
+      showToast('Swapped to a fresh question!', 'info');
+    }
+
+    function buildRevealGroups() {
+      const map = new Map();
+      state.players.forEach((p) => {
+        if (!p.locked || !p.answer.trim()) return;
+        const norm = normalizeAnswer(p.answer) || p.answer.toLowerCase().trim();
+        if (!map.has(norm)) {
+          map.set(norm, {
+            id: 'grp-' + Math.random().toString(36).slice(2, 9),
+            label: p.answer.trim(),
+            normalized: norm,
+            playerIds: [],
+            answersRaw: []
+          });
+        }
+        const grp = map.get(norm);
+        grp.playerIds.push(p.id);
+        grp.answersRaw.push(p.answer.trim());
+      });
+      state.revealGroups = Array.from(map.values()).sort((a, b) => b.playerIds.length - a.playerIds.length);
+    }
+
+    function computeRoundOutcome() {
+      const groups = state.revealGroups;
+      if (groups.length === 0) return { majorityIds: [], majorityGroupIds: [], isTie: false, pinkCowPlayerId: null };
+      const maxSize = Math.max(...groups.map((g) => g.playerIds.length));
+      const topGroups = groups.filter((g) => g.playerIds.length === maxSize);
+      let majorityGroupIds = [];
+      let majorityIds = [];
+      let isTie = false;
+      if (maxSize >= 2 && topGroups.length === 1) {
+        majorityGroupIds = [topGroups[0].id];
+        majorityIds = [...topGroups[0].playerIds];
+      } else if (maxSize >= 2 && topGroups.length > 1) {
+        isTie = true;
+      }
+
+      // Pink Cow rule: if EXACTLY ONE player is alone (size 1 group), and total answered >= 3
+      const totalAnswered = groups.reduce((acc, g) => acc + g.playerIds.length, 0);
+      const singles = groups.filter((g) => g.playerIds.length === 1);
+      const pinkCowPlayerId = (totalAnswered >= 3 && singles.length === 1) ? singles[0].playerIds[0] : null;
+      return { majorityIds, majorityGroupIds, isTie, pinkCowPlayerId };
+    }
+
+    function revealAnswers() {
+      clearHostTimer();
+      state.phase = 'reveal';
+      state.mergeSourceId = null;
+      buildRevealGroups();
+      SFX.reveal();
+
+      const outcome = computeRoundOutcome();
+      if (outcome.pinkCowPlayerId) {
+        setTimeout(() => SFX.cow(), 380);
+      }
+
+      $('reveal-round-num').textContent = state.round;
+      $('reveal-question-text').textContent = state.currentQuestion;
+      switchView('view-host-reveal');
+      renderRevealView();
+      sendRevealFeedbackToPlayers(outcome);
+    }
+
+    function sendRevealFeedbackToPlayers(outcome) {
+      state.players.forEach((p) => {
+        if (p.isBot) return;
+        let status = 'miss';
+        if (!p.locked) status = 'no_answer';
+        else if (outcome.majorityIds.includes(p.id)) status = 'majority';
+        else if (outcome.pinkCowPlayerId === p.id) status = 'pink_cow';
+        else if (outcome.isTie) status = 'tie';
+        sendToPlayer(p.id, {
+          type: 'reveal_feedback',
+          status,
+          answer: p.answer,
+          score: p.score,
+          hasPinkCow: p.hasPinkCow
+        });
+      });
+    }
+
+    function handleGroupCardClick(groupId) {
+      if (!state.mergeSourceId) {
+        state.mergeSourceId = groupId;
+        const src = state.revealGroups.find((g) => g.id === groupId);
+        $('merge-source-label').textContent = `"${src ? src.label : ''}"`;
+        $('merge-banner').classList.remove('hidden');
+        renderRevealView();
+        return;
+      }
+      if (state.mergeSourceId === groupId) {
+        state.mergeSourceId = null;
+        $('merge-banner').classList.add('hidden');
+        renderRevealView();
+        return;
+      }
+      const srcIdx = state.revealGroups.findIndex((g) => g.id === state.mergeSourceId);
+      const tgt = state.revealGroups.find((g) => g.id === groupId);
+      if (srcIdx !== -1 && tgt) {
+        const src = state.revealGroups[srcIdx];
+        tgt.playerIds.push(...src.playerIds);
+        tgt.answersRaw.push(...src.answersRaw);
+        state.revealGroups.splice(srcIdx, 1);
+        state.revealGroups.sort((a, b) => b.playerIds.length - a.playerIds.length);
+        showToast(`Merged "${src.label}" into "${tgt.label}"!`, 'success');
+      }
+      state.mergeSourceId = null;
+      $('merge-banner').classList.add('hidden');
+      renderRevealView();
+      sendRevealFeedbackToPlayers(computeRoundOutcome());
+    }
+
+    function renderRevealView() {
+      const outcome = computeRoundOutcome();
+      const banner = $('reveal-outcome-banner');
+      if (state.revealGroups.length === 0) {
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-slate-100 text-slate-700';
+        banner.textContent = 'No answers submitted this round!';
+      } else if (outcome.majorityGroupIds.length > 0) {
+        const winGrp = state.revealGroups.find((g) => g.id === outcome.majorityGroupIds[0]);
+        const cowNote = outcome.pinkCowPlayerId
+          ? ` • 🐄 Pink Cow goes to ${state.players.find((p) => p.id === outcome.pinkCowPlayerId)?.name}!`
+          : '';
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-emerald-100 text-emerald-800';
+        banner.textContent = `Majority Herd: "${winGrp.label}" (+1 pt each)${cowNote}`;
+      } else if (outcome.isTie) {
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-amber-100 text-amber-800';
+        banner.textContent = 'Tie for largest herd — no points awarded!';
+      } else {
+        banner.className = 'mt-4 inline-flex items-center gap-2 font-bold text-sm sm:text-base px-4 py-1.5 rounded-full border-2 border-slate-900 bg-rose-100 text-rose-800';
+        banner.textContent = 'Everyone had a unique answer — no points awarded!';
+      }
+
+      const totalAnswered = Math.max(1, state.revealGroups.reduce((s, g) => s + g.playerIds.length, 0));
+      const container = $('reveal-groups-container');
+      container.innerHTML = state.revealGroups.map((g) => {
+        const isWin = outcome.majorityGroupIds.includes(g.id);
+        const isCow = g.playerIds.length === 1 && outcome.pinkCowPlayerId === g.playerIds[0];
+        const isMergeSrc = state.mergeSourceId === g.id;
+        const pct = Math.round((g.playerIds.length / totalAnswered) * 100);
+        const playersHtml = g.playerIds.map((pid) => {
+          const p = state.players.find((pl) => pl.id === pid);
+          if (!p) return '';
+          return `<span class="inline-flex items-center gap-1 bg-white/90 border-2 border-slate-900 rounded-full px-2.5 py-0.5 text-xs font-bold shadow-[0_2px_0_#1F2937]">${p.avatar} ${escapeHtml(p.name)}</span>`;
+        }).join('');
+
+        let cardBg = 'bg-white';
+        let badge = '';
+        let barColor = 'bg-slate-300';
+        if (isWin) {
+          cardBg = 'bg-emerald-50';
+          barColor = 'bg-emerald-400';
+          badge = `<span class="bg-emerald-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-slate-900">+1 HERD</span>`;
+        } else if (isCow) {
+          cardBg = 'bg-pink-50 pink-cow-glow';
+          barColor = 'bg-pink-400';
+          badge = `<span class="bg-pink-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-slate-900">🐄 PINK COW</span>`;
+        }
+        if (isMergeSrc) {
+          cardBg = 'bg-sky-100 ring-4 ring-sky-400';
+        }
+
+        return `
+          <button onclick="handleGroupCardClick('${g.id}')" class="card-pop-sm ${cardBg} p-4 text-left w-full relative overflow-hidden hover:scale-[1.01] transition cursor-pointer">
+            <div class="absolute inset-y-0 left-0 ${barColor} opacity-20 herd-bar-fill" style="width:${pct}%"></div>
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="font-display font-bold text-xl sm:text-2xl text-slate-900 break-words">${escapeHtml(g.label)}</span>
+                ${badge}
+              </div>
+              <div class="font-display font-bold text-lg text-slate-700 shrink-0">${g.playerIds.length} ${g.playerIds.length === 1 ? 'vote' : 'votes'}</div>
+            </div>
+            <div class="relative z-10 flex flex-wrap gap-1.5">${playersHtml}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Scoreboard strip
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      $('reveal-scoreboard').innerHTML = sorted.map((p) => `
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-slate-900 text-xs font-bold ${p.hasPinkCow ? 'bg-pink-100' : 'bg-slate-50'}">
+          <span>${p.avatar}</span>
+          <span>${escapeHtml(p.name)}</span>
+          <span class="bg-slate-900 text-white rounded-full px-1.5 py-0.2">${p.score}</span>
+          ${p.hasPinkCow ? '<span title="Has Pink Cow">🐄</span>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function applyScoresAndAdvance() {
+      const outcome = computeRoundOutcome();
+      // Award points to majority herd
+      outcome.majorityIds.forEach((pid) => {
+        const p = state.players.find((pl) => pl.id === pid);
+        if (p) p.score += 1;
+      });
+      // Transfer Pink Cow if someone was the sole outlier
+      if (outcome.pinkCowPlayerId) {
+        state.players.forEach((p) => { p.hasPinkCow = (p.id === outcome.pinkCowPlayerId); });
+        state.lastPinkCowId = outcome.pinkCowPlayerId;
+      }
+
+      // Check for winner (highest score >= target AND no Pink Cow)
+      const eligible = state.players
+        .filter((p) => p.score >= state.targetScore && !p.hasPinkCow)
+        .sort((a, b) => b.score - a.score);
+      if (eligible.length > 0) {
+        showWinnerScreen(eligible[0]);
+      } else {
+        startNewRound();
+      }
+    }
+
+    function showWinnerScreen(winnerOverride = null) {
+      clearHostTimer();
+      state.phase = 'winner';
+      const sorted = [...state.players].sort((a, b) => {
+        if (a.hasPinkCow !== b.hasPinkCow) return a.hasPinkCow ? 1 : -1;
+        return b.score - a.score;
+      });
+      const winner = winnerOverride || sorted[0];
+      state.winnerId = winner ? winner.id : null;
+
+      $('winner-name').textContent = winner ? `${winner.avatar} ${winner.name}` : 'Everyone!';
+      $('winner-subtitle').textContent = winner
+        ? `Won with ${winner.score} points — and Pink-Cow-free!`
+        : 'Thanks for playing Herd Mind!';
+
+      $('final-leaderboard').innerHTML = sorted.map((p, i) => `
+        <div class="card-pop-sm px-4 py-2.5 flex items-center justify-between ${i === 0 ? 'bg-amber-100' : 'bg-white'}">
+          <div class="flex items-center gap-2.5">
+            <span class="font-display font-bold text-lg w-6 text-center text-slate-500">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+            <span class="text-2xl">${p.avatar}</span>
+            <span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>
+            ${p.hasPinkCow ? '<span class="text-xs font-extrabold bg-pink-200 text-pink-800 px-2 py-0.5 rounded-full">🐄 Pink Cow</span>' : ''}
+          </div>
+          <span class="font-display font-bold text-xl text-emerald-700">${p.score} pts</span>
+        </div>
+      `).join('');
+
+      switchView('view-host-winner');
+      SFX.win();
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 } });
+        setTimeout(() => confetti({ particleCount: 90, spread: 70, origin: { y: 0.5, x: 0.3 } }), 350);
+        setTimeout(() => confetti({ particleCount: 90, spread: 70, origin: { y: 0.5, x: 0.7 } }), 550);
+      }
+
+      broadcast({
+        type: 'game_over',
+        winnerName: winner ? winner.name : 'Nobody',
+        winnerAvatar: winner ? winner.avatar : '👑',
+        winnerScore: winner ? winner.score : 0
+      });
+    }
+
+    function resetGameScoresAndPlay() {
+      state.players.forEach((p) => { p.score = 0; p.hasPinkCow = false; p.answer = ''; p.locked = false; });
+      state.round = 0;
+      state.winnerId = null;
+      state.lastPinkCowId = null;
+      buildQuestionDeck();
+      startNewRound();
+    }
+
+    // =========================================================================
+    // CUSTOM QUESTIONS MODAL
+    // =========================================================================
+    function renderCustomQuestions() {
+      $('custom-q-count').textContent = state.customQuestions.length;
+      $('builtin-q-count').textContent = BUILTIN_QUESTIONS.length;
+      const list = $('custom-q-list');
+      if (state.customQuestions.length === 0) {
+        list.innerHTML = '<div class="text-center text-xs text-slate-400 py-5 border border-dashed border-slate-200 rounded-xl">No custom questions yet. Add one above!</div>';
+        return;
+      }
+      list.innerHTML = state.customQuestions.map((q, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800">
+          <span class="break-words">${escapeHtml(q)}</span>
+          <button onclick="deleteCustomQ(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold shrink-0 px-1.5">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteCustomQ(idx) {
+      state.customQuestions.splice(idx, 1);
+      try { localStorage.setItem('herdmind_custom_q', JSON.stringify(state.customQuestions)); } catch (_) {}
+      renderCustomQuestions();
+    }
+
+    // =========================================================================
+    // PLAYER LOGIC
+    // =========================================================================
+    function renderAvatarPicker() {
+      $('avatar-picker').innerHTML = AVATARS.map((av) => `
+        <button type="button" onclick="selectAvatar('${av}')" data-av="${av}"
+          class="text-2xl aspect-square rounded-xl border-2 flex items-center justify-center transition ${state.myAvatar === av ? 'bg-pink-200 border-slate-900 scale-105 shadow-[0_2px_0_#1F2937]' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+          ${av}
+        </button>
+      `).join('');
+    }
+
+    function selectAvatar(av) {
+      state.myAvatar = av;
+      renderAvatarPicker();
+    }
+
+    function setPlayerPhase(phase) {
+      ['p-phase-lobby', 'p-phase-question', 'p-phase-reveal', 'p-phase-winner'].forEach((id) => {
+        $(id).classList.toggle('hidden', id !== phase);
+      });
+    }
+
+    function openPlayerJoinView(prefillCode = '') {
+      state.role = 'player';
+      renderAvatarPicker();
+      if (prefillCode) {
+        $('input-room-code').value = prefillCode.toUpperCase().slice(0, 4);
+      }
+      $('join-error').classList.add('hidden');
+      switchView('view-player-join');
+      setTimeout(() => {
+        if (prefillCode) $('input-player-name').focus();
+        else $('input-room-code').focus();
+      }, 100);
+    }
+
+    function connectPlayerToHost(code, name) {
+      ensureAudio();
+      const errBox = $('join-error');
+      const btn = $('btn-join-submit');
+      errBox.classList.add('hidden');
+
+      if (!code || code.length !== 4) {
+        errBox.textContent = 'Please enter the 4-letter room code from the computer screen.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!name) {
+        errBox.textContent = 'Please enter your name so the herd knows who you are!';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        errBox.textContent = 'Unable to load multiplayer library. Please check your internet connection.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (_) {}
+      }
+
+      state.roomCode = code;
+      state.myName = name;
+
+      const peer = new Peer();
+      state.peer = peer;
+
+      const timeout = setTimeout(() => {
+        if (!state.hostConn || !state.hostConn.open) {
+          btn.disabled = false;
+          btn.textContent = 'Join Room →';
+          errBox.textContent = `Couldn't find room "${code}". Double-check the code on the host screen!`;
+          errBox.classList.remove('hidden');
+        }
+      }, 9000);
+
+      peer.on('open', () => {
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        state.hostConn = conn;
+
+        conn.on('open', () => {
+          conn.send({ type: 'join', name: state.myName, avatar: state.myAvatar });
+        });
+
+        conn.on('data', (data) => {
+          clearTimeout(timeout);
+          btn.disabled = false;
+          btn.textContent = 'Join Room →';
+          handlePlayerIncomingData(data);
+        });
+
+        conn.on('close', () => {
+          showToast('Disconnected from host room', 'error');
+          $('conn-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
+        });
+      });
+
+      peer.on('error', () => {
+        clearTimeout(timeout);
+        btn.disabled = false;
+        btn.textContent = 'Join Room →';
+        errBox.textContent = `Could not connect to room "${code}". Verify the code and try again!`;
+        errBox.classList.remove('hidden');
+      });
+    }
+
+    function handlePlayerIncomingData(data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'joined_ok') {
+        state.myId = data.playerId;
+        state.myScore = data.score || 0;
+        state.myHasPinkCow = !!data.hasPinkCow;
+        updatePlayerHUD();
+        switchView('view-player-game');
+        SFX.join();
+        if (data.phase === 'question') {
+          showPlayerQuestionPhase(data.round, data.question, 0);
+        } else {
+          $('p-lobby-count').textContent = data.playerCount || 1;
+          setPlayerPhase('p-phase-lobby');
+        }
+      }
+
+      if (data.type === 'state_sync') {
+        state.myScore = data.score ?? state.myScore;
+        state.myHasPinkCow = !!data.hasPinkCow;
+        updatePlayerHUD();
+        $('p-lobby-count').textContent = data.playerCount || 1;
+        if (data.phase === 'lobby') {
+          setPlayerPhase('p-phase-lobby');
+        } else if (data.phase === 'question') {
+          showPlayerQuestionPhase(data.round, data.question, data.timer);
+        }
+      }
+
+      if (data.type === 'timer_tick') {
+        const pill = $('p-timer-pill');
+        if (data.remaining > 0) {
+          pill.classList.remove('hidden');
+          $('p-timer-val').textContent = data.remaining;
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
+
+      if (data.type === 'reveal_feedback') {
+        state.myScore = data.score ?? state.myScore;
+        state.myHasPinkCow = !!data.hasPinkCow;
+        updatePlayerHUD();
+        setPlayerPhase('p-phase-reveal');
+        const map = {
+          majority: { emoji: '🎉', title: 'You Matched the Herd!', desc: 'Awesome thinking! Look at the main screen (+1 pt pending).' },
+          pink_cow: { emoji: '🐄', title: 'Uh oh… Pink Cow!', desc: 'You were the only odd-one-out! You can’t win until someone else takes it.' },
+          tie: { emoji: '🤝', title: 'Herd Tie!', desc: 'Two groups tied for largest — check the big screen!' },
+          no_answer: { emoji: '😴', title: 'No Answer Locked!', desc: 'Try to get your answer in faster next round.' },
+          miss: { emoji: '😅', title: 'Missed the Majority!', desc: 'Look up at the big screen to see what everyone else said.' }
+        };
+        const info = map[data.status] || map.miss;
+        $('p-reveal-emoji').textContent = info.emoji;
+        $('p-reveal-title').textContent = info.title;
+        $('p-reveal-desc').textContent = info.desc;
+        $('p-reveal-my-answer').textContent = data.answer ? `Your answer: "${data.answer}"` : 'No answer submitted';
+      }
+
+      if (data.type === 'game_over') {
+        setPlayerPhase('p-phase-winner');
+        const isMe = data.winnerName === state.myName;
+        $('p-winner-title').textContent = isMe ? 'YOU WON! 👑' : `${data.winnerAvatar} ${data.winnerName} Won!`;
+        $('p-winner-desc').textContent = `Finished with ${data.winnerScore} points! Waiting for host to start the next game.`;
+        if (isMe && typeof confetti === 'function') {
+          confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        }
+      }
+    }
+
+    function updatePlayerHUD() {
+      $('p-hud-avatar').textContent = state.myAvatar;
+      $('p-hud-name').textContent = state.myName;
+      $('p-hud-score').textContent = state.myScore;
+      $('p-hud-pink-cow').classList.toggle('hidden', !state.myHasPinkCow);
+    }
+
+    function showPlayerQuestionPhase(round, question, timerRemaining) {
+      const sameRound = ($('p-round-num').textContent === String(round) && $('p-question-text').textContent === question);
+      $('p-round-num').textContent = round;
+      $('p-question-text').textContent = question;
+      if (timerRemaining > 0) {
+        $('p-timer-pill').classList.remove('hidden');
+        $('p-timer-val').textContent = timerRemaining;
+      } else {
+        $('p-timer-pill').classList.add('hidden');
+      }
+      if (!sameRound) {
+        state.myLockedAnswer = '';
+        $('input-answer').value = '';
+        $('form-answer').classList.remove('hidden');
+        $('p-locked-banner').classList.add('hidden');
+      }
+      setPlayerPhase('p-phase-question');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    $('btn-home-logo').addEventListener('click', () => {
+      if (state.phase === 'landing' || confirmReset()) {
+        clearHostTimer();
+        if (state.peer) { try { state.peer.destroy(); } catch (_) {} state.peer = null; }
+        state.role = null;
+        state.roomCode = '';
+        switchView('view-landing');
+      }
+    });
+
+    function confirmReset() {
+      // Non-blocking clean reset for sandbox safety (no window.confirm)
+      return true;
+    }
+
+    $('btn-mute').addEventListener('click', () => {
+      isMuted = !isMuted;
+      $('btn-mute').textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    $('btn-start-host').addEventListener('click', startHostMode);
+    $('btn-start-join').addEventListener('click', () => openPlayerJoinView(''));
+    $('btn-join-back').addEventListener('click', () => switchView('view-landing'));
+    $('btn-add-bot').addEventListener('click', addDemoBot);
+
+    $('btn-copy-link').addEventListener('click', () => {
+      const url = getJoinUrl(state.roomCode);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Join link copied!', 'success')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Join link copied!', 'success'); } catch (_) { showToast('Copy the URL from the box above', 'info'); }
+      ta.remove();
+    }
+
+    $('btn-host-start-game').addEventListener('click', () => {
+      ensureAudio();
+      buildQuestionDeck();
+      startNewRound();
+    });
+
+    $('btn-skip-question').addEventListener('click', swapQuestion);
+    $('btn-reveal-answers').addEventListener('click', revealAnswers);
+    $('btn-cancel-merge').addEventListener('click', () => {
+      state.mergeSourceId = null;
+      $('merge-banner').classList.add('hidden');
+      renderRevealView();
+    });
+    $('btn-apply-and-next').addEventListener('click', applyScoresAndAdvance);
+    $('btn-end-game-early').addEventListener('click', () => showWinnerScreen(null));
+    $('btn-play-again').addEventListener('click', resetGameScoresAndPlay);
+    $('btn-back-lobby').addEventListener('click', () => {
+      clearHostTimer();
+      state.phase = 'lobby';
+      switchView('view-host-lobby');
+      renderLobby();
+      syncAllPlayersState();
+    });
+
+    // Custom Questions Modal
+    $('btn-open-questions').addEventListener('click', () => {
+      renderCustomQuestions();
+      $('modal-questions').classList.remove('hidden');
+      $('input-custom-q').focus();
+    });
+    $('btn-close-questions').addEventListener('click', () => $('modal-questions').classList.add('hidden'));
+    $('btn-done-questions').addEventListener('click', () => $('modal-questions').classList.add('hidden'));
+    $('form-custom-q').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = $('input-custom-q').value.trim();
+      if (!val) return;
+      state.customQuestions.unshift(val);
+      $('input-custom-q').value = '';
+      try { localStorage.setItem('herdmind_custom_q', JSON.stringify(state.customQuestions)); } catch (_) {}
+      renderCustomQuestions();
+      showToast('Added custom question!', 'success');
+    });
+
+    // Player Join Form
+    $('form-join').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = $('input-room-code').value.trim().toUpperCase();
+      const name = $('input-player-name').value.trim();
+      connectPlayerToHost(code, name);
+    });
+
+    // Player Answer Form
+    $('form-answer').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ans = $('input-answer').value.trim();
+      if (!ans) return;
+      if (state.hostConn && state.hostConn.open) {
+        state.hostConn.send({ type: 'submit_answer', answer: ans });
+        state.myLockedAnswer = ans;
+        $('p-locked-answer-text').textContent = ans;
+        $('form-answer').classList.add('hidden');
+        $('p-locked-banner').classList.remove('hidden');
+        SFX.lock();
+      } else {
+        showToast('Not connected to host!', 'error');
+      }
+    });
+
+    $('btn-edit-answer').addEventListener('click', () => {
+      $('form-answer').classList.remove('hidden');
+      $('p-locked-banner').classList.add('hidden');
+      $('input-answer').focus();
+    });
+
+    // =========================================================================
+    // INIT: Check ?room=XXXX query param for QR code direct join
+    // =========================================================================
+    (function init() {
+      $('builtin-q-count').textContent = BUILTIN_QUESTIONS.length;
+      $('custom-q-count').textContent = state.customQuestions.length;
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam && /^[a-zA-Z0-9]{4}$/.test(roomParam.trim())) {
+        openPlayerJoinView(roomParam.trim().toUpperCase());
+      } else {
+        switchView('view-landing');
+      }
+    })();
+  </script>
+</body>
+</html>
